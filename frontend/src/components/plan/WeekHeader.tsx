@@ -41,7 +41,7 @@ export default function WeekHeader({ week, onWeek }: WeekHeaderProps) {
                         {t('shopping.link')}
                     </Link>
                 )}
-                <span className={`${user?.role === 'PARENT' ? '' : 'ml-auto '}rounded-full bg-success/15 px-3 py-1 text-sm text-success`}>
+                <span className={`${user?.role === 'PARENT' ? '' : 'ml-auto '}rounded-full bg-success/15 px-3 py-1 text-sm text-ink`}>
                     {t('plan.counter', { planned: week.planned_slots, total: week.total_slots })}
                 </span>
             </div>

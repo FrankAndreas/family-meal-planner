@@ -51,7 +51,7 @@ export default function DayView({ week, familySize, version, onPlan, onNote, onO
                         tabIndex={d === shown ? 0 : -1}
                         onClick={() => setDay(d)}
                         className={`rounded-lg py-1.5 text-center ${
-                            d === shown ? 'bg-accent/20 text-accent' : d === week.today ? 'text-accent' : 'text-muted'
+                            d === shown ? 'bg-accent/20 text-ink' : d === week.today ? 'text-accent' : 'text-muted'
                         }`}
                     >
                         {/* The name is the whole weekday and the date (the two letters are for the eye) */}

@@ -14,9 +14,9 @@ interface InboxItemCardProps {
 
 const CHIP: Record<InboxItem['status'], string> = {
     waiting: 'bg-pressed text-ink',
-    processing: 'bg-accent/15 text-accent',
-    draft: 'bg-success/15 text-success',
-    failed: 'bg-danger/15 text-danger',
+    processing: 'bg-accent/15 text-ink',
+    draft: 'bg-success/15 text-ink',
+    failed: 'bg-danger/15 text-ink',
     done: 'bg-pressed text-ink',
 };
 

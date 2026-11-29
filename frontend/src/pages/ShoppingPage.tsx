@@ -39,7 +39,7 @@ export default function ShoppingPage() {
     const feedback = (
         <>
             {message && (
-                <p role="status" className="rounded-lg border border-success/30 bg-success/30 p-3 text-sm text-success">
+                <p role="status" className="rounded-lg border border-success/30 bg-success/30 p-3 text-sm text-ink">
                     {message}
                 </p>
             )}

@@ -59,7 +59,7 @@ export default function IngredientChips({ values, onChange, label, placeholder, 
             </label>
             <div className={`${FIELD} flex flex-wrap items-center gap-2`}>
                 {values.map((value) => (
-                    <span key={value} className="inline-flex items-center gap-1 rounded-full bg-accent/15 py-1 pl-3 pr-1 text-sm text-accent">
+                    <span key={value} className="inline-flex items-center gap-1 rounded-full bg-accent/15 py-1 pl-3 pr-1 text-sm text-ink">
                         {value}
                         <button
                             type="button"

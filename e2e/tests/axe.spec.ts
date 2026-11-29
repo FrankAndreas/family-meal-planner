@@ -11,8 +11,14 @@ async function noViolations(page: Page, state: string) {
     expect(violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`), state).toEqual([]);
 }
 
-test('no accessibility violations on any page', async ({ page, request }) => {
+// Every theme (light themes design 2026-11-29): only the person's theme in the answer the page sees is changed
+for (const theme of ['aurora', 'light', 'pastel']) test(`no accessibility violations on any page (${theme})`, async ({ page, request }) => {
     test.setTimeout(120_000);
+    await page.route('**/api/me', async route => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), theme } });
+    });
     const parent = await newPerson(request);
     const recipe = await createRecipe(request, parent);
     const week = ownWeek();
@@ -28,6 +34,7 @@ test('no accessibility violations on any page', async ({ page, request }) => {
         // Loaded: the page's own title (a11y.spec.ts checks which) and its heading
         await expect(page).toHaveTitle(/ · Meal planner$/);
         await expect(page.getByRole('heading').first()).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await noViolations(page, path);
     }
     expect(errors).toEqual([]);
@@ -47,4 +54,27 @@ test('the day tabs on a phone', async ({ page, request }, info) => {
     await expect(sunday).toBeFocused();
     await expect(sunday).toHaveAttribute('aria-selected', 'true');
     await expect(saturday).toHaveAttribute('tabindex', '-1');
+});
+
+// A past week in the light themes: past days and a skipped dinner are told apart without fading the text below 4.5:1
+for (const theme of ['light', 'pastel']) test(`a past week stays readable (${theme})`, async ({ page, request }, info) => {
+    test.skip(info.project.name !== 'tablet');
+    await page.route('**/api/me', async route => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), theme } });
+    });
+    const parent = await newPerson(request);
+    const eaten = await createRecipe(request, parent);
+    const skipped = await createRecipe(request, parent);
+    const shift = (iso: string, days: number) => new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
+    const past = shift((await call(request, parent, 'GET', '/plan')).start, -14);
+    await call(request, parent, 'POST', '/plan/entries', { date: past, slot: 'dinner', recipe_id: eaten.id });
+    const entry = await call(request, parent, 'POST', '/plan/entries', { date: shift(past, 1), slot: 'dinner', recipe_id: skipped.id });
+    await call(request, parent, 'PATCH', `/plan/entries/${entry.id}`, { eaten: false });
+    await login(page, parent.name);
+    await page.goto(`/?woche=${past}`);
+    await expect(page.getByText(skipped.title).first()).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await noViolations(page, 'past week');
 });

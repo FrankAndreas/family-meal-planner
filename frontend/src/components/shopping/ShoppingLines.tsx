@@ -55,7 +55,7 @@ export default function ShoppingLines({ list, placed, changed, busy, spec, onCho
                     </span>
                 </span>
                 {changed.keys.has(line.key) && (
-                    <span className="shrink-0 rounded-full bg-warning/20 px-2 text-xs text-warning">
+                    <span className="shrink-0 rounded-full bg-warning/20 px-2 text-xs text-ink">
                         {t('shopping.changed')}
                     </span>
                 )}

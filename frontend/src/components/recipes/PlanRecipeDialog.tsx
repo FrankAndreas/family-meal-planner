@@ -22,7 +22,7 @@ type Place = { day: string; slot: Slot };
 
 const ARROW = 'h-9 w-9 rounded-full border border-line text-lg hover:bg-pressed';
 const CHIP = 'rounded-full border px-3 py-1.5 text-sm disabled:opacity-30';
-const chipColor = (on: boolean) => (on ? 'border-accent bg-accent/20 text-accent' : 'border-line hover:bg-pressed');
+const chipColor = (on: boolean) => (on ? 'border-accent bg-accent/20 text-ink' : 'border-line hover:bg-pressed');
 
 // Plans one recipe from its own page: the week as a small grid on the big screen, day and meal buttons on the phone
 export default function PlanRecipeDialog({ recipeId, title, people: initialPeople, onPlanned, onClose }: PlanRecipeDialogProps) {

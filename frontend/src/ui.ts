@@ -1,7 +1,7 @@
 // Shared Tailwind classes, so forms and cards look the same everywhere (Aurora theme, see index.css)
 // slate-500: a field's outline reaches 3:1 on the cards (WCAG for controls; white/10 gave 1.4:1)
 export const FIELD =
-    'rounded-lg border border-line-strong bg-field p-2 text-ink focus:border-accent focus:outline-none';
+    'rounded-lg border border-line-strong bg-field p-2 text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent';
 export const INPUT = `${FIELD} w-full`;
 export const BUTTON = 'btn-primary';
 export const BUTTON_SECONDARY =

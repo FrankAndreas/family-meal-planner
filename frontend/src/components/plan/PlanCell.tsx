@@ -33,8 +33,11 @@ export default function PlanCell({ day, slot, entries, mode, past, familySize, f
                     ? 'border-accent-2 bg-accent-2/10'
                     : target
                       ? 'border-accent/50 bg-accent/5'
-                      : 'border-dashed border-line'
-            } ${past ? 'opacity-60' : ''}`}
+                      // A past day: a quiet background, not faded text (light themes 2026-11-29)
+                      : past
+                        ? 'border-dashed border-line bg-hover'
+                        : 'border-dashed border-line'
+            }`}
         >
             {entries.map((entry) => (
                 <Draggable key={entry.id} id={`entry|${entry.id}`}>

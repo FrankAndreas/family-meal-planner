@@ -73,7 +73,7 @@ export default function SuggestionPanel({ selectedId, onPick, version, slot: ope
                         aria-pressed={slot === key}
                         onClick={() => chooseSlot(key)}
                         className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-                            slot === key ? 'bg-accent/20 text-accent' : 'text-muted hover:bg-hover'
+                            slot === key ? 'bg-accent/20 text-ink' : 'text-muted hover:bg-hover'
                         }`}
                     >
                         {key ? t(`plan.slots.${key}`) : t('plan.allSlots')}
@@ -89,7 +89,7 @@ export default function SuggestionPanel({ selectedId, onPick, version, slot: ope
                         aria-selected={tab === key}
                         onClick={() => setTab(key)}
                         className={`rounded-lg px-2 py-1.5 text-sm ${
-                            tab === key ? 'bg-accent-2/20 text-accent-2' : 'text-muted hover:bg-hover'
+                            tab === key ? 'bg-accent-2/20 text-ink' : 'text-muted hover:bg-hover'
                         }`}
                     >
                         {t(`plan.tabs.${key}`)}

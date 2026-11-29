@@ -218,7 +218,7 @@ export default function RecipeView() {
       {/* Always there, so screen readers announce the text when it comes */}
       <div role="status">
         {justPlanned?.recipe?.id === recipe.id && (
-          <p className="rounded-lg border border-success/30 bg-success/30 p-3 text-sm text-success">
+          <p className="rounded-lg border border-success/30 bg-success/30 p-3 text-sm text-ink">
             {t("plan.plannedAt", {
               place: place(justPlanned.date, justPlanned.slot),
             })}{" "}
@@ -255,7 +255,7 @@ export default function RecipeView() {
         <div className="flex justify-end">
           <button
             type="button"
-            className="rounded-lg px-3 py-2 text-sm text-danger/80 hover:bg-danger/30 hover:text-danger"
+            className="rounded-lg px-3 py-2 text-sm text-danger hover:bg-danger/30"
             onClick={remove}
           >
             {t("recipes.delete")}

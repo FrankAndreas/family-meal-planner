@@ -12,7 +12,7 @@ const WEEKS_PER_LOAD = 8;
 function Entry({ entry }: { entry: PlanEntry }) {
     if (!entry.recipe) return <span className="italic text-muted">{entry.note}</span>;
     const link = (
-        <Link to={`/rezepte/${entry.recipe.id}`} className="hover:text-accent">
+        <Link to={`/rezepte/${entry.recipe.id}`} className="inline-block min-h-6 hover:text-accent">
             {entry.recipe.title}
         </Link>
     );
@@ -71,7 +71,7 @@ export default function History() {
                 <section key={week.start} aria-label={range(week)} className={`${CARD} space-y-3`}>
                     <h2 className="flex items-center gap-2 text-base">
                         {range(week)}
-                        {week.closed && <span className="rounded-full bg-success/15 px-2 text-xs text-success">{t('history.closed')}</span>}
+                        {week.closed && <span className="rounded-full bg-success/15 px-2 text-xs text-ink">{t('history.closed')}</span>}
                     </h2>
                     <div className="grid gap-2 sm:grid-cols-7">
                         {week.days.map((day) => (

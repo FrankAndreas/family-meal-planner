@@ -15,6 +15,9 @@ from .http_errors import api_error
 
 logger = logging.getLogger(__name__)
 
+# The login theme a people refresh was last forced for, per hub person (see the current user)
+_forced_for: dict[int, str] = {}
+
 COOKIE = "hub_session"
 # With the cookie, a change must carry this header: another site can make the browser send the cookie (sibling apps
 # share the site), but not a custom header without this app allowing it
@@ -92,9 +95,11 @@ def _resolve(request: Request, db: Session) -> tuple[models.User, bool]:
         if user is not None and user.role != models.UserRole(person.role):
             hub_people.refresh(db, login, force=True)
             db.refresh(user)
-        elif user is not None and user.theme != person.theme:
+        elif user is not None and user.theme != person.theme and _forced_for.get(person.id) != person.theme:
             # The look picked in the hub a moment ago (light themes design 2026-11-29). The kept login can also be
-            # older than the people: during an outage the person kept here still answers
+            # older than the people: during an outage the person kept here still answers. Once per person and login
+            # theme: when the login is the older one, another refresh can't settle it (light themes minors)
+            _forced_for[person.id] = person.theme
             try:
                 hub_people.refresh(db, login, force=True)
                 db.refresh(user)

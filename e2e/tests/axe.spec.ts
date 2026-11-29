@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { call, createRecipe, login, newPerson, ownWeek } from './helpers';
+import { call, createRecipe, login, newPerson, ownWeek, sendMail, uniqueName } from './helpers';
 
 // Accessibility review 2026-11-08: axe finds nothing on any page, on the tablet and a phone (playwright.config.ts runs
 // this file in both). Contrast on the glass cards axe can't measure: src/a11y.test.ts checks the colours
@@ -77,4 +77,28 @@ for (const theme of ['light', 'pastel']) test(`a past week stays readable (${the
     await expect(page.getByText(skipped.title).first()).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await noViolations(page, 'past week');
+});
+
+// Counts that only show with data: the inbox's waiting badge and a dinner planned for more people than the family
+// (review 2026-11-29)
+for (const theme of ['light', 'pastel']) test(`the inbox badge and a people count (${theme})`, async ({ page, request }, info) => {
+    test.skip(info.project.name !== 'tablet');
+    await page.route('**/api/me', async route => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), theme } });
+    });
+    const address = `${uniqueName('p')}@example.ch`;
+    const parent = await newPerson(request, 'PARENT', address);
+    await sendMail(request, address, uniqueName('Kuchen '));
+    const recipe = await createRecipe(request, parent);
+    const week = ownWeek();
+    const start = (await call(request, parent, 'GET', `/plan?start=${week}`)).start;
+    await call(request, parent, 'POST', '/plan/entries', { date: start, slot: 'dinner', recipe_id: recipe.id, people: 9 });
+    await login(page, parent.name);
+    await page.goto(`/?woche=${week}`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await expect(page.getByText(recipe.title).first()).toBeVisible();
+    await expect(page.getByRole('navigation').getByText(/^\d+$/).first()).toBeVisible();
+    await noViolations(page, 'badge and people');
 });

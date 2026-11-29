@@ -31,7 +31,7 @@ export default function EntryChip({ entry, familySize, onOpen }: EntryChipProps)
             {entry.recipe_deleted && <span className="ml-1 text-muted">{t('plan.deleted')}</span>}
             {/* People only when they differ from the family: the usual case needs no reading */}
             {entry.people !== null && entry.people !== familySize && (
-                <span className="ml-1 text-accent">
+                <span className="ml-1 font-semibold">
                     {t('plan.peopleShort', { amount: formatAmount(entry.people, i18n.language as Language) })}
                 </span>
             )}

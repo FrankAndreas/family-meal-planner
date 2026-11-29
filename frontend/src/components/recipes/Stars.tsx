@@ -33,7 +33,7 @@ export default function Stars({ value, onChange, size = 'sm', label }: StarsProp
                     type="button"
                     aria-label={t('recipes.rate', { count: n })}
                     onClick={() => onChange(n === value ? null : n)}
-                    className={`${text} px-1 ${n <= filled ? 'text-warning' : ICON_OFF} hover:text-warning`}
+                    className={`${text} min-h-6 min-w-6 px-1 ${n <= filled ? 'text-warning' : ICON_OFF} hover:text-warning`}
                 >
                     ★
                 </button>

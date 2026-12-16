@@ -226,7 +226,13 @@ sudo docker tag ghcr.io/frankandreas/family-meal-planner/frontend:previous ghcr.
 # 2. Restore the database from the backup taken right before the update
 #    (the new version may have changed it). Changes made since the update are lost.
 sudo docker stop meals-backend
-sudo sh -c 'gunzip -c db-backups/meals-YYYYMMDD-HHMMSS.sqlite.gz > data/meals.db'
+#    The backup is unpacked next to the database and replaces it only if it is whole: after an
+#    error from gunzip the database is as it was; take an older backup then. Files that a killed
+#    container left beside the database go too: SQLite would apply them to the restored one.
+sudo sh -c 'cp -p data/meals.db data/restored.db &&
+    gunzip -c db-backups/meals-YYYYMMDD-HHMMSS.sqlite.gz > data/restored.db &&
+    rm -f data/meals.db-journal data/meals.db-wal data/meals.db-shm &&
+    mv data/restored.db data/meals.db'
 
 # 3. Start the previous version
 sudo docker-compose up -d backend frontend

@@ -7,7 +7,7 @@ const configured = process.env.E2E_PYTHON ?? 'python3';
 export const PYTHON = configured.includes('/') ? path.resolve(configured) : configured;
 
 export const API = 'http://localhost:8100/api';
-// The family hub the planner logs in through (a real one, from a family-hub checkout: playwright.config.ts)
+// The family hub the planner logs in through (a real one, from the hub's image: playwright.config.ts)
 export const HUB = 'http://localhost:8130';
 export const FRONTEND = 'http://localhost:3100';
 export const ADMIN_PIN = '1111';

@@ -24,6 +24,7 @@ import (
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/api"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/fetch"
 )
 
 func main() {
@@ -83,7 +84,9 @@ func serve(ctx context.Context, args []string) error {
 	}
 	client := api.NewHubClient()
 	settings.LogSummary(client)
-	a := &app{conn: conn, handler: api.New(api.Deps{DB: conn, Settings: settings, Hub: client})}
+	a := &app{conn: conn, handler: api.New(api.Deps{
+		DB: conn, Settings: settings, Hub: client, PhotoFetcher: api.LinkPhotos{Fetcher: &fetch.Fetcher{}},
+	})}
 	return a.serve(ctx, listener, stopWithin)
 }
 

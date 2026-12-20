@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/api"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/fetch/fetchtest"
 )
 
 // Page is what a link answers: its content type and body.
@@ -24,6 +25,37 @@ type Web struct {
 	// Opened lists the links asked for, in order.
 	Opened []string
 }
+
+// Pages is what a test puts pages on: a fake web (Web), or the real fetcher over a fake internet (NetWeb).
+type Pages interface {
+	// Add makes the link answer with the page.
+	Add(link, contentType string, body []byte)
+	// Links lists the links asked for, in order.
+	Links() []string
+}
+
+// Links lists the links asked for, in order.
+func (w *Web) Links() []string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]string(nil), w.Opened...)
+}
+
+// NetWeb is the real fetcher's world: its pages are served by a fake internet that the dialler, the address checks, HTTP
+// and TLS all run against (nothing leaves the process).
+type NetWeb struct{ Net *fetchtest.Net }
+
+// Add makes the link answer with the page.
+func (n NetWeb) Add(link, contentType string, body []byte) {
+	u, err := url.Parse(link)
+	if err != nil {
+		panic(err)
+	}
+	n.Net.Add(u.Hostname(), u.RequestURI(), fetchtest.Response{Header: map[string]string{"Content-Type": contentType}, Body: body})
+}
+
+// Links lists the links asked for, in order.
+func (n NetWeb) Links() []string { return n.Net.Links() }
 
 // Add makes the link answer with the page.
 func (w *Web) Add(link, contentType string, body []byte) {

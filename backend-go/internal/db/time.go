@@ -9,5 +9,11 @@ type (
 	NullTime = stored.NullTime
 )
 
+// Date is a date column, and NullDate one that may be NULL: "2026-12-14".
+type (
+	Date     = stored.Date
+	NullDate = stored.NullDate
+)
+
 // JSON is a JSON column of the type T, written as Python's json.dumps writes it.
 type JSON[T any] = stored.JSON[T]

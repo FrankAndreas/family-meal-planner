@@ -6,7 +6,6 @@ package q
 
 import (
 	"database/sql"
-	"time"
 
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db/stored"
 )
@@ -65,7 +64,7 @@ type InboxItem struct {
 
 type PlanEntry struct {
 	ID        int64
-	Date      time.Time
+	Date      stored.Date
 	Slot      string
 	Position  int64
 	RecipeID  sql.NullInt64
@@ -140,7 +139,7 @@ type ShoppingExtra struct {
 
 type ShoppingList struct {
 	ID        int64
-	WeekStart time.Time
+	WeekStart stored.Date
 	CreatedBy sql.NullInt64
 	CreatedAt stored.Time
 	UpdatedBy sql.NullInt64
@@ -167,8 +166,8 @@ type User struct {
 }
 
 type WeekClosure struct {
-	Start    time.Time
-	End      time.Time
+	Start    stored.Date
+	End      stored.Date
 	ClosedBy sql.NullInt64
 	ClosedAt stored.Time
 }

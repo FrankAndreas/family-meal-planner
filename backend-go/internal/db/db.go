@@ -135,7 +135,8 @@ func create(conn *sql.DB) error {
 
 // InTx runs fn in a transaction: committed when fn returns nil, rolled back when it returns an error or panics (the
 // panic goes on). There is one database connection: inside fn use the tx, never the *sql.DB, which would wait for
-// the connection the transaction holds. When ctx ends before the commit, the error is ctx's.
+// the connection the transaction holds. A write must run with a detached context (context.WithoutCancel of the
+// request's), so it finishes when the client hangs up instead of being rolled back half way. When ctx ends before the commit, the error is ctx's.
 func InTx(ctx context.Context, conn *sql.DB, fn func(tx *q.Queries) error) error {
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {

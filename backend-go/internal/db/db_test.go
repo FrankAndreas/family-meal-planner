@@ -275,6 +275,12 @@ func TestJSONLikePython(t *testing.T) {
 		}{1, 2}, `{"b": 1, "a": 2}`},
 		{rawJSON(`{"z":1,"a":[1.0,{"y":"ä"}]}`), `{"z": 1, "a": [1.0, {"y": "\u00e4"}]}`},
 		{[]string{}, `[]`},
+		// A nil slice is Python's empty list, not null; a nil pointer is null
+		{[]string(nil), `[]`},
+		{struct {
+			Steps []string `json:"steps"`
+			Note  *string  `json:"note"`
+		}{}, `{"steps": [], "note": null}`},
 		{struct {
 			Name  string  `json:"name"`
 			Items []int   `json:"items"`
@@ -329,3 +335,34 @@ func TestReadingTheSettingsWritesNothing(t *testing.T) {
 type rawJSON string
 
 func (r rawJSON) MarshalJSON() ([]byte, error) { return []byte(r), nil }
+
+func TestDateFormat(t *testing.T) {
+	conn := migrated(t)
+	day := db.Date{Time: time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)}
+	exec(t, conn, `INSERT INTO week_closures (start, "end", closed_at) VALUES (?, ?, ?)`, day,
+		db.Date{Time: day.AddDate(0, 0, 6)}, db.Time{Time: day.Time})
+	// What Python reads
+	var start, end string
+	if err := conn.QueryRow(`SELECT CAST(start AS TEXT), CAST("end" AS TEXT) FROM week_closures`).Scan(&start, &end); err != nil ||
+		start != "2026-12-14" || end != "2026-12-20" {
+		t.Errorf("stored %q, %q, %v; want 2026-12-14, 2026-12-20", start, end, err)
+	}
+	// A comparison on the text finds it
+	var n int
+	if err := conn.QueryRow(`SELECT count(*) FROM week_closures WHERE start <= '2026-12-14'`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("WHERE start <= '2026-12-14' found %d, %v", n, err)
+	}
+	// What Go reads back, and a time of day or zone is dropped
+	var back db.Date
+	if err := conn.QueryRow("SELECT start FROM week_closures").Scan(&back); err != nil || !back.Equal(day.Time) {
+		t.Errorf("read back %v, %v", back.Time, err)
+	}
+	zurich, _ := time.LoadLocation("Europe/Zurich")
+	if v, _ := (db.Date{Time: time.Date(2026, 12, 14, 23, 30, 0, 0, zurich)}).Value(); v != "2026-12-14" {
+		t.Errorf("Value = %v, want 2026-12-14", v)
+	}
+	var null db.NullDate
+	if err := conn.QueryRow("SELECT NULL").Scan(&null); err != nil || null.Valid {
+		t.Errorf("NULL read as %v, %v", null, err)
+	}
+}

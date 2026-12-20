@@ -49,6 +49,41 @@ func New(status int, code string, params map[string]any) error {
 	return &Error{Status: status, Detail: detail}
 }
 
+// NotFound is the 404 `code`, as errors.NotFound raised by a route.
+func NotFound(code string) error { return New(http.StatusNotFound, code, nil) }
+
+// Refused is errors.Refused of Python: a rule said no, anywhere, also outside a request (the importer runs on its own),
+// so it knows nothing of HTTP but the status an API request answers it with. Code names the text the person sees,
+// Params the values it needs. Make one with Refuse or Missing; At the edge of a route, Answer turns it into the
+// answer.
+type Refused struct {
+	Code   string
+	Params map[string]any
+	Status int
+}
+
+func (r *Refused) Error() string { return r.Code }
+
+// Refuse is Refused with status 400 (Python's default).
+func Refuse(code string, params map[string]any) *Refused {
+	return &Refused{Code: code, Params: params, Status: http.StatusBadRequest}
+}
+
+// Missing is NotFound of errors.py: Refused with status 404.
+func Missing(code string, params map[string]any) *Refused {
+	return &Refused{Code: code, Params: params, Status: http.StatusNotFound}
+}
+
+// Answer is err as a route returns it: a Refused (also wrapped) becomes the API error of its status, as main.py's
+// handler answers it; any other error stays as it is.
+func Answer(err error) error {
+	var r *Refused
+	if errors.As(err, &r) {
+		return New(r.Status, r.Code, r.Params)
+	}
+	return err
+}
+
 // Write answers err where no handler returns it (a middleware): an *Error as it is, anything else as Huma's 500,
 // logged with its text (newError), which the answer doesn't have.
 func Write(api huma.API, ctx huma.Context, err error) {

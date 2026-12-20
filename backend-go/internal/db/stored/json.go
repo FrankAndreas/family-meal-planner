@@ -112,8 +112,10 @@ func dump(out *strings.Builder, v reflect.Value) error {
 	case reflect.String:
 		dumpString(out, v.String())
 	case reflect.Slice:
+		// A nil slice is the empty list, as Python writes it ("[]", never null): a column that may be NULL is a
+		// pointer or sql.Null
 		if v.IsNil() {
-			out.WriteString("null")
+			out.WriteString("[]")
 			return nil
 		}
 		if v.Type().Elem().Kind() == reflect.Uint8 {

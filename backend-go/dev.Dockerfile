@@ -1,9 +1,10 @@
-# Development image for the Go backend: Go toolchain, libvips headers and sqlc.
+# Development image for the Go backend: Go toolchain, libvips headers and sqlc. libheif-plugin-x265 only lets the tests
+# make an iPhone-style HEIC (the app itself only reads them: libde265 comes with libheif).
 # Built by scripts/go-dev.sh and by CI, so tests run in the same environment everywhere.
 FROM golang:1.27.5-trixie
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libvips-dev \
+    && apt-get install -y --no-install-recommends libvips-dev libheif-plugin-x265 \
     && rm -rf /var/lib/apt/lists/*
 
 # sqlc generates the typed query code (internal/db); pinned to a released version

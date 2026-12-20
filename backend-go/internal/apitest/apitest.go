@@ -11,8 +11,10 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/textproto"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -23,6 +25,7 @@ import (
 
 	"github.com/frankandreas/family-hub/go/hub"
 	"github.com/frankandreas/family-hub/go/hub/fakehub"
+	"github.com/frankandreas/family-hub/go/pictures"
 
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/api"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/apierr"
@@ -38,8 +41,6 @@ const Admin = "Admin"
 
 // The test routes: only the test handler has them (see testRoutes).
 const (
-	// ChangeRoute is a POST route behind the login for the tests of the change header: it answers {"changed": true}.
-	ChangeRoute = "/api/_test/change"
 	// RefuseRoute is a POST route behind the login that always refuses with 409 {"detail": {"code": "refused",
 	// "n": 3}}, for what the login adds to an answer that is an error.
 	RefuseRoute = "/api/_test/refuse"
@@ -145,6 +146,8 @@ type World struct {
 	Auth     *auth.Auth
 	People   *people.People
 	Clock    *Clock
+	// Web is the fake web the photo links go to (api.Deps.PhotoFetcher)
+	Web *Web
 	// Admin is the parent every test starts with: in the hub, and in the planner as a row not linked to the hub yet
 	// (the first request links it).
 	Admin   *Person
@@ -164,6 +167,10 @@ func WithSettings(change func(*config.Settings)) Option {
 // is German. Requests are made on the test's goroutine, and the people refresh runs inside them.
 func New(t *testing.T, options ...Option) *World {
 	t.Helper()
+	// The pictures' library, once per process
+	if err := pictures.Start(); err != nil {
+		t.Fatal(err)
+	}
 	dir := t.TempDir()
 	t.Setenv("DATA_DIR", dir)
 	conn, err := db.Open("sqlite:///" + filepath.Join(t.TempDir(), "test.db"))
@@ -178,9 +185,14 @@ func New(t *testing.T, options ...Option) *World {
 	a := auth.New(conn, client, quiet)
 	clock := &Clock{}
 	a.People.Now = clock.Now
+	zone, err := time.LoadLocation(config.DefaultTZ)
+	if err != nil {
+		t.Fatal(err)
+	}
+	web := &Web{pages: map[string]Page{}}
 	w := &World{
-		t: t, DB: conn, DataDir: dir, Client: client, Auth: a, People: a.People, Clock: clock,
-		Settings: config.Settings{DatabaseURL: "sqlite:///" + filepath.Join(dir, "test.db"), DataDir: dir, DefaultLanguage: "de"},
+		Web: web, t: t, DB: conn, DataDir: dir, Client: client, Auth: a, People: a.People, Clock: clock,
+		Settings: config.Settings{DatabaseURL: "sqlite:///" + filepath.Join(dir, "test.db"), DataDir: dir, DefaultLanguage: "de", Location: zone},
 	}
 	w.Hub = fakehub.New(client, a.People.Forget)
 	w.Hub.Add(Admin, "PARENT")
@@ -191,7 +203,7 @@ func New(t *testing.T, options ...Option) *World {
 		Admin, pytext.Casefold(Admin), clock.Now().UTC().Format("2006-01-02 15:04:05.000000"))
 	w.Admin.ID = 1
 
-	deps := api.Deps{DB: conn, Settings: w.Settings, Hub: client, Auth: a, Now: clock.Now}
+	deps := api.Deps{DB: conn, Settings: w.Settings, Hub: client, Auth: a, Now: clock.Now, PhotoFetcher: web}
 	for _, option := range options {
 		option(&deps)
 	}
@@ -217,11 +229,6 @@ func testRoutes(a *auth.Auth) http.Handler {
 	config.CreateHooks = nil
 	h := humago.New(mux, config)
 	loggedIn := huma.Middlewares{a.LoggedIn(h)}
-	huma.Register(h, huma.Operation{
-		OperationID: "test-change", Method: http.MethodPost, Path: ChangeRoute, Middlewares: loggedIn,
-	}, func(ctx context.Context, _ *struct{}) (*struct{ Body map[string]bool }, error) {
-		return &struct{ Body map[string]bool }{map[string]bool{"changed": true}}, nil
-	})
 	huma.Register(h, huma.Operation{
 		OperationID: "test-refuse", Method: http.MethodPost, Path: RefuseRoute, Middlewares: loggedIn,
 	}, func(ctx context.Context, _ *struct{}) (*struct{ Body map[string]bool }, error) {
@@ -397,4 +404,21 @@ func (w *World) WantError(r *http.Response, status int, code string) {
 	if r.StatusCode != status || w.Detail(r) != code {
 		w.t.Fatalf("got %d %s, want %d %q", r.StatusCode, w.Body(r), status, code)
 	}
+}
+
+// SendFile posts a form with one file (the field "file") to the path, with exactly these headers.
+func (w *World) SendFile(path string, name, contentType string, data []byte, headers ...Headers) *http.Response {
+	w.t.Helper()
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	part, err := form.CreatePart(textproto.MIMEHeader{
+		"Content-Disposition": {`form-data; name="file"; filename="` + name + `"`},
+		"Content-Type":        {contentType},
+	})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	part.Write(data)
+	form.Close()
+	return w.Serve(newRequest(http.MethodPost, path, &body, append([]Headers{{"Content-Type": form.FormDataContentType()}}, headers...)))
 }

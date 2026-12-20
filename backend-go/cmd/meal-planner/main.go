@@ -19,6 +19,8 @@ import (
 	"time"
 	_ "time/tzdata" // the family's time zone, also where the system has none
 
+	"github.com/frankandreas/family-hub/go/pictures"
+
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/api"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db"
@@ -58,6 +60,10 @@ func serve(ctx context.Context, args []string) error {
 	}
 	settings, err := config.FromEnv(os.Getenv)
 	if err != nil {
+		return err
+	}
+	// libvips, once: one thread per picture and no operation cache, so memory stays low
+	if err := pictures.Start(); err != nil {
 		return err
 	}
 	// Before the database is touched: a start that can't serve leaves it alone

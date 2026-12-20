@@ -30,10 +30,10 @@ func TestAHubLoginCountsForNothingOutside(t *testing.T) {
 }
 
 func TestChangesFromOutsideNeedTheHeader(t *testing.T) {
-	// The test route stands in for POST /api/recipes, which a later part adds
 	w := apitest.New(t)
-	w.WantError(w.Send("POST", apitest.ChangeRoute, nil, apitest.OutsideHeaders(admin)), 403, "csrf")
-	w.WantStatus(w.Send("POST", apitest.ChangeRoute, nil, apitest.OutsideHeaders(admin, apitest.CSRF)), 200)
+	body := fields{"title": "Rösti", "servings": 2, "ingredients": []any{}, "steps": []any{}, "tags": []any{}}
+	w.WantError(w.Send("POST", "/api/recipes", body, apitest.OutsideHeaders(admin)), 403, "csrf")
+	w.WantStatus(w.Send("POST", "/api/recipes", body, apitest.OutsideHeaders(admin, apitest.CSRF)), 201)
 }
 
 func TestUnknownToTheHubFromOutside(t *testing.T) {
@@ -114,15 +114,12 @@ func TestSomeoneUnknownOutsideGetsInOnceTheHubKnowsThem(t *testing.T) {
 }
 
 func TestChangesFromOutsideNeedTheHeaderForUploadsAndDeletesToo(t *testing.T) {
-	// The recipes' upload and delete (a later part) go through the same guard; the people's delete does now
 	w := apitest.New(t)
-	w.Login(w.Admin)
-	lena := w.Child("Lena")
-	w.RemoveFromHub(lena)
-	w.Get("/api/users", w.Admin)
-	path := "/api/users/" + itoa(lena.ID)
-	w.WantError(w.Send("DELETE", path, nil, apitest.OutsideHeaders(admin)), 403, "csrf")
-	w.WantStatus(w.Send("DELETE", path, nil, apitest.OutsideHeaders(admin, apitest.CSRF)), 204)
+	body := fields{"title": "Rösti", "servings": 2, "ingredients": []any{}, "steps": []any{}, "tags": []any{}}
+	made := w.JSON(w.Send("POST", "/api/recipes", body, apitest.OutsideHeaders(admin, apitest.CSRF)))
+	upload := w.SendFile(idPath(made, "/photo"), "a.jpg", "image/jpeg", []byte("x"), apitest.OutsideHeaders(admin))
+	w.WantError(upload, 403, "csrf")
+	w.WantError(w.Send("DELETE", idPath(made, ""), nil, apitest.OutsideHeaders(admin)), 403, "csrf")
 }
 
 func namesOf(w *apitest.World, r *http.Response) []string {

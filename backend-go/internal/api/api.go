@@ -12,7 +12,10 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
+	"github.com/frankandreas/family-hub/go/hub"
 	_ "github.com/frankandreas/family-meal-planner/backend-go/internal/apierr" // its init makes Huma's own failures answer in the contract's shape
+
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/auth"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
 )
 
@@ -20,6 +23,11 @@ import (
 type Deps struct {
 	DB       *sql.DB
 	Settings config.Settings
+	// Hub is the family hub as the planner sees it (nil: a client with the planner's app key, reading HUB_URL,
+	// HUB_PUBLIC_URL and HUB_APP_KEY).
+	Hub *hub.Client
+	// Auth resolves the logins and owns the people refresh (nil: a new one for DB and Hub).
+	Auth *auth.Auth
 	// Now is the clock of the planner's rules (nil: the real one); tests fix it.
 	Now func() time.Time
 }
@@ -32,6 +40,23 @@ type server struct {
 type healthOutput struct {
 	// Any JSON in the document
 	Body any
+}
+
+// NewHubClient is the planner's hub client: its app key at the hub is "meals" unless HUB_APP_KEY says otherwise.
+func NewHubClient() *hub.Client { return &hub.Client{DefaultAppKey: "meals"} }
+
+// loggedIn registers an operation behind the hub login (and the change header of a cookie login). Every /api route
+// but /api/config and /api/hub goes through it or parentOnly: login_routes_test.go fails for one that doesn't.
+func loggedIn[I, O any](s *server, op huma.Operation, handler func(context.Context, *I) (*O, error)) {
+	op.Middlewares = append(op.Middlewares, s.Auth.LoggedIn(s.api))
+	huma.Register(s.api, op, handler)
+}
+
+// parentOnly registers an operation only parents may use: the login first, then the role, both before the body is
+// read (require_parent).
+func parentOnly[I, O any](s *server, op huma.Operation, handler func(context.Context, *I) (*O, error)) {
+	op.Middlewares = append(op.Middlewares, s.Auth.LoggedIn(s.api), s.Auth.Parent(s.api))
+	huma.Register(s.api, op, handler)
 }
 
 type requestKey struct{}
@@ -54,6 +79,13 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 	if deps.Now == nil {
 		deps.Now = time.Now
 	}
+	if deps.Hub == nil {
+		deps.Hub = NewHubClient()
+	}
+	if deps.Auth == nil {
+		deps.Auth = auth.New(deps.DB, deps.Hub, nil)
+		deps.Auth.People.Now = deps.Now
+	}
 	mux := http.NewServeMux()
 	s := &server{Deps: deps, api: humago.New(mux, newConfig())}
 	s.api.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
@@ -68,6 +100,8 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 	}, func(ctx context.Context, _ *struct{}) (*healthOutput, error) {
 		return &healthOutput{Body: map[string]string{"status": "ok"}}, nil
 	})
+	s.registerUsers()
+	s.registerSettings()
 	allowUnknownProperties(s.api.OpenAPI().Components.Schemas)
 	return s, mux
 }
@@ -78,7 +112,8 @@ func unmatched(mux *http.ServeMux) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		handler, pattern := mux.Handler(r)
 		if pattern != "" {
-			handler.ServeHTTP(w, r)
+			// The mux itself, which sets the path's values for the handler
+			mux.ServeHTTP(w, r)
 			return
 		}
 		// What the mux would say: its status and, for a 405, the Allow header

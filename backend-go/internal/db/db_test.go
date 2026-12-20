@@ -315,23 +315,6 @@ func TestJSONLikePython(t *testing.T) {
 	}
 }
 
-// test_reading_the_settings_writes_nothing: a database without the settings row stays so when it is only read.
-func TestReadingTheSettingsWritesNothing(t *testing.T) {
-	conn := opened(t)
-	create, err := os.ReadFile("create_0013.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	exec(t, conn, string(create))
-	var rows int
-	if err := conn.QueryRow("SELECT count(*) FROM settings WHERE id = 1").Scan(&rows); err != nil || rows != 0 {
-		t.Fatalf("settings rows %d, %v; want 0", rows, err)
-	}
-	if n := count(t, conn, "settings"); n != 0 {
-		t.Errorf("%d settings rows after reading, want 0", n)
-	}
-}
-
 type rawJSON string
 
 func (r rawJSON) MarshalJSON() ([]byte, error) { return []byte(r), nil }

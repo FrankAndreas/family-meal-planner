@@ -21,6 +21,24 @@ func (q *Queries) AddSettings(ctx context.Context, staples stored.StringList) er
 	return err
 }
 
+const getSettings = `-- name: GetSettings :one
+SELECT family_size, week_start, staples FROM settings WHERE id = 1
+`
+
+type GetSettingsRow struct {
+	FamilySize int64
+	WeekStart  int64
+	Staples    stored.StringList
+}
+
+// The single settings row (only read: the app creates it on start).
+func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
+	row := q.db.QueryRowContext(ctx, getSettings)
+	var i GetSettingsRow
+	err := row.Scan(&i.FamilySize, &i.WeekStart, &i.Staples)
+	return i, err
+}
+
 const settingsRows = `-- name: SettingsRows :one
 SELECT count(*) FROM settings WHERE id = 1
 `
@@ -31,4 +49,19 @@ func (q *Queries) SettingsRows(ctx context.Context) (int64, error) {
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const updateSettings = `-- name: UpdateSettings :exec
+UPDATE settings SET family_size = ?, week_start = ?, staples = ? WHERE id = 1
+`
+
+type UpdateSettingsParams struct {
+	FamilySize int64
+	WeekStart  int64
+	Staples    stored.StringList
+}
+
+func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) error {
+	_, err := q.db.ExecContext(ctx, updateSettings, arg.FamilySize, arg.WeekStart, arg.Staples)
+	return err
 }

@@ -2,6 +2,7 @@ package config_test
 
 import (
 	"bytes"
+	"github.com/frankandreas/family-hub/go/hub"
 	"log/slog"
 	"reflect"
 	"strings"
@@ -29,9 +30,6 @@ func TestEmptySettingsAreTheDefaults(t *testing.T) {
 			s.CORSOrigins != nil || s.InboundSecret != "" || s.AIFake || s.BringFake || s.AIEnabled() {
 			t.Errorf("settings = %+v", s)
 		}
-		if s.HubURL != "http://localhost:8086" || s.HubPublicURL != "http://localhost:8086" || s.HubAppKey != "meals" {
-			t.Errorf("hub = %q, %q, %q", s.HubURL, s.HubPublicURL, s.HubAppKey)
-		}
 	}
 }
 
@@ -58,7 +56,6 @@ func TestSettingsFromTheEnvironment(t *testing.T) {
 		DatabaseURL: "sqlite:////data/m.db", DataDir: "/srv/data", Location: s.Location, DefaultLanguage: "en",
 		CORSOrigins: []string{"http://a.example", " http://b.example"}, InboundSecret: "s3",
 		AIToken: "tok", AIProductID: "42", AIModel: "m", AICallsPerHour: 10, AIFake: true, BringFake: true,
-		HubURL: "http://hub:8000", HubPublicURL: "https://home.example.ch", HubAppKey: "mp",
 	}
 	if !reflect.DeepEqual(s, want) || s.Location.String() != "UTC" || !s.AIEnabled() {
 		t.Errorf("settings = %+v\nwant       %+v", s, want)
@@ -114,7 +111,7 @@ func TestLogSummary(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
 	defer slog.SetDefault(old)
 
-	from(t, nil).LogSummary()
+	from(t, nil).LogSummary(&hub.Client{DefaultAppKey: "meals"})
 	text := buf.String()
 	for _, want := range []string{
 		`msg="Recipe mails: not configured (INBOUND_SECRET empty)"`,
@@ -126,7 +123,7 @@ func TestLogSummary(t *testing.T) {
 		}
 	}
 	buf.Reset()
-	from(t, map[string]string{"INBOUND_SECRET": "geheim", "INFOMANIAK_AI_TOKEN": "tokensecret", "INFOMANIAK_AI_PRODUCT_ID": "7"}).LogSummary()
+	from(t, map[string]string{"INBOUND_SECRET": "geheim", "INFOMANIAK_AI_TOKEN": "tokensecret", "INFOMANIAK_AI_PRODUCT_ID": "7"}).LogSummary(&hub.Client{DefaultAppKey: "meals"})
 	text = buf.String()
 	if !strings.Contains(text, `msg="Recipe mails: configured"`) || !strings.Contains(text, `msg="AI: configured"`) {
 		t.Errorf("the summary is wrong:\n%s", text)

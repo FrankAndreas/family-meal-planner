@@ -92,6 +92,7 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 		r, _ := humago.Unwrap(ctx)
 		next(huma.WithValue(ctx, requestKey{}, r))
 	})
+	s.api.UseMiddleware(s.onlyKnownKeys)
 
 	huma.Register(s.api, huma.Operation{
 		OperationID: "health",

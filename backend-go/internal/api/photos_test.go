@@ -18,6 +18,7 @@ import (
 
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/apitest"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db/stored"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/fetch/fetchtest"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/photos"
 )
 
@@ -193,7 +194,8 @@ func TestDecompressionBombRefused(t *testing.T) {
 	}
 }
 
-// Photo links: the fetch is a later part's (api.PhotoFetcher); here it is the world's fake web.
+// Photo links: each runs against the world's fake web (api.PhotoFetcher stands behind an interface), and against the real
+// fetcher over a fake internet (fake DNS and servers, nothing leaves the process).
 
 const htmlType = "text/html; charset=utf-8"
 
@@ -201,61 +203,93 @@ func fromLink(w *apitest.World, as *apitest.Person, recipe map[string]any, link 
 	return w.Do("POST", idPath(recipe, "/photo-url"), fields{"url": link}, as)
 }
 
+// eachFetcher runs the test with the fake web, then with the real fetcher.
+func eachFetcher(t *testing.T, run func(t *testing.T, w *apitest.World)) {
+	t.Helper()
+	t.Run("fake web", func(t *testing.T) { run(t, apitest.New(t)) })
+	t.Run("real fetcher", func(t *testing.T) { run(t, apitest.New(t, apitest.WithRealFetcher())) })
+}
+
 func TestPhotoFromImageLink(t *testing.T) {
-	w := apitest.New(t)
-	w.Web.Add("https://public.example/pic.jpg", jpegType, apitest.JPEG(4032, 3024, 6, true))
-	r := createRecipe(t, w, w.Admin, defaultTitle)
-	out := fromLink(w, w.Admin, r, "https://public.example/pic.jpg")
-	w.WantStatus(out, 200)
-	body := w.Body(w.Get(w.JSON(out)["photo_url"].(string), nil))
-	width, height := sizeOf(t, body)
-	if max(width, height) != 1600 || apitest.HasExif(body) {
-		t.Fatalf("size %dx%d, exif %v", width, height, apitest.HasExif(body))
-	}
+	eachFetcher(t, func(t *testing.T, w *apitest.World) {
+		w.Web.Add("https://public.example/pic.jpg", jpegType, apitest.JPEG(4032, 3024, 6, true))
+		r := createRecipe(t, w, w.Admin, defaultTitle)
+		out := fromLink(w, w.Admin, r, "https://public.example/pic.jpg")
+		w.WantStatus(out, 200)
+		body := w.Body(w.Get(w.JSON(out)["photo_url"].(string), nil))
+		width, height := sizeOf(t, body)
+		if max(width, height) != 1600 || apitest.HasExif(body) {
+			t.Fatalf("size %dx%d, exif %v", width, height, apitest.HasExif(body))
+		}
+	})
 }
 
 func TestPhotoFromPageLinkTakesThePagePicture(t *testing.T) {
-	w := apitest.New(t)
-	page := `<html><head><meta property="og:image" content="/img/dish.jpg"></head><body>Rezept</body></html>`
-	w.Web.Add("https://public.example/rezept", htmlType, []byte(page))
-	w.Web.Add("https://public.example/img/dish.jpg", jpegType, apitest.JPEG(4032, 3024, 6, true))
-	r := createRecipe(t, w, w.Admin, defaultTitle)
-	out := fromLink(w, w.Admin, r, "https://public.example/rezept")
-	w.WantStatus(out, 200)
-	if w.JSON(out)["photo_url"] == nil {
-		t.Fatalf("no photo: %s", w.Body(out))
-	}
+	eachFetcher(t, func(t *testing.T, w *apitest.World) {
+		page := `<html><head><meta property="og:image" content="/img/dish.jpg"></head><body>Rezept</body></html>`
+		w.Web.Add("https://public.example/rezept", htmlType, []byte(page))
+		w.Web.Add("https://public.example/img/dish.jpg", jpegType, apitest.JPEG(4032, 3024, 6, true))
+		r := createRecipe(t, w, w.Admin, defaultTitle)
+		out := fromLink(w, w.Admin, r, "https://public.example/rezept")
+		w.WantStatus(out, 200)
+		if w.JSON(out)["photo_url"] == nil {
+			t.Fatalf("no photo: %s", w.Body(out))
+		}
+	})
 }
 
 func TestPhotoFromLinkReplacesOldFile(t *testing.T) {
-	w := apitest.New(t)
-	w.Web.Add("https://public.example/pic.jpg", jpegType, apitest.JPEG(4032, 3024, 6, true))
+	eachFetcher(t, func(t *testing.T, w *apitest.World) {
+		w.Web.Add("https://public.example/pic.jpg", jpegType, apitest.JPEG(4032, 3024, 6, true))
+		r := createRecipe(t, w, w.Admin, defaultTitle)
+		first := photoName(w.JSON(upload(w, w.Admin, r, apitest.JPEG(4032, 3024, 6, true), "x.jpg", jpegType)))
+		fromLink(w, w.Admin, r, "https://public.example/pic.jpg")
+		if _, err := os.Stat(filepath.Join(photosDir(w), first)); !os.IsNotExist(err) {
+			t.Errorf("the old photo is still there: %v", err)
+		}
+	})
+}
+
+// The fake web has no rules of its own: the refusal is the fetcher's.
+func TestPhotoLinkIntoHomeNetworkRefused(t *testing.T) {
+	w := apitest.New(t, apitest.WithRealFetcher())
 	r := createRecipe(t, w, w.Admin, defaultTitle)
-	first := photoName(w.JSON(upload(w, w.Admin, r, apitest.JPEG(4032, 3024, 6, true), "x.jpg", jpegType)))
-	fromLink(w, w.Admin, r, "https://public.example/pic.jpg")
-	if _, err := os.Stat(filepath.Join(photosDir(w), first)); !os.IsNotExist(err) {
-		t.Errorf("the old photo is still there: %v", err)
+	for _, link := range []string{"http://192.168.1.1/x.jpg", "http://nas.local/x.jpg"} {
+		w.WantError(fromLink(w, w.Admin, r, link), 400, "photo_link_failed")
+	}
+	if got := w.Web.Links(); len(got) != 0 {
+		t.Fatalf("opened %v", got)
+	}
+	// A picture that redirects into the home network, and a page whose picture is there
+	w.Internet.Add("public.example", "/pic.jpg", fetchtest.Response{Status: 302, Header: map[string]string{"Location": "http://192.168.1.1/x.jpg"}})
+	w.Web.Add("https://public.example/rezept", htmlType, []byte(`<meta property="og:image" content="http://nas.local/dish.jpg">`))
+	for _, link := range []string{"https://public.example/pic.jpg", "https://public.example/rezept"} {
+		w.WantError(fromLink(w, w.Admin, r, link), 400, "photo_link_failed")
+	}
+	if got := w.Web.Links(); len(got) != 2 {
+		t.Fatalf("opened %v", got)
 	}
 }
 
 func TestPhotoLinkWithoutAPicture(t *testing.T) {
-	w := apitest.New(t)
-	w.Web.Add("https://public.example/text", htmlType, []byte("<html><body>Nur Text</body></html>"))
-	r := createRecipe(t, w, w.Admin, defaultTitle)
-	for _, link := range []string{"https://public.example/text", "https://public.example/missing.jpg"} {
-		w.WantError(fromLink(w, w.Admin, r, link), 400, "photo_link_failed")
-	}
-	if got := w.JSON(w.Get(idPath(r, ""), w.Admin))["photo_url"]; got != nil {
-		t.Fatalf("photo_url = %v", got)
-	}
+	eachFetcher(t, func(t *testing.T, w *apitest.World) {
+		w.Web.Add("https://public.example/text", htmlType, []byte("<html><body>Nur Text</body></html>"))
+		r := createRecipe(t, w, w.Admin, defaultTitle)
+		for _, link := range []string{"https://public.example/text", "https://public.example/missing.jpg"} {
+			w.WantError(fromLink(w, w.Admin, r, link), 400, "photo_link_failed")
+		}
+		if got := w.JSON(w.Get(idPath(r, ""), w.Admin))["photo_url"]; got != nil {
+			t.Fatalf("photo_url = %v", got)
+		}
+	})
 }
 
 func TestPhotoLinkMustBeAWebLink(t *testing.T) {
 	w := apitest.New(t)
 	r := createRecipe(t, w, w.Admin, defaultTitle)
 	w.WantStatus(fromLink(w, w.Admin, r, "file:///etc/passwd"), 422)
-	if len(w.Web.Opened) != 0 {
-		t.Fatalf("opened %v", w.Web.Opened)
+	if got := w.Web.Links(); len(got) != 0 {
+		t.Fatalf("opened %v", got)
 	}
 }
 

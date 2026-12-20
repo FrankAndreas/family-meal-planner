@@ -216,11 +216,6 @@ func otherAddress(s string) bool {
 
 func isLetter(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
 
-var peopleWords = map[string]bool{
-	"person": true, "personen": true, "pers": true, "portion": true, "portionen": true, "people": true,
-	"persons": true, "serving": true, "servings": true,
-}
-
 // recipeData is a RecipeIn after its validators: stripped, cleaned, and what is none as None.
 type recipeData struct {
 	title        string
@@ -253,7 +248,7 @@ func validate(in RecipeIn) (recipeData, error) {
 		unit := pytext.Strip(*in.ServingsUnit)
 		bad.length(unit, 0, 30, "servings_unit")
 		// A yield "unit" that just says people: such a recipe scales by its own servings, not by the family size
-		if unit != "" && !peopleWords[strings.TrimRight(pytext.Casefold(unit), ".")] {
+		if unit != "" && !recipes.PeopleUnit(unit) {
 			d.servingsUnit = sql.NullString{String: unit, Valid: true}
 		}
 	}

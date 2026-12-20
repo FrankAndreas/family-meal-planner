@@ -32,6 +32,7 @@ import (
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/auth"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/fetch/fetchtest"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/people"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/pytext"
 )
@@ -146,8 +147,11 @@ type World struct {
 	Auth     *auth.Auth
 	People   *people.People
 	Clock    *Clock
-	// Web is the fake web the photo links go to (api.Deps.PhotoFetcher)
-	Web *Web
+	// Internet is the fake internet behind the real fetcher (nil without WithRealFetcher)
+	Internet *fetchtest.Net
+	// Web is where the photo links go (api.Deps.PhotoFetcher): a fake web, or with WithRealFetcher the real fetcher on a
+	// fake internet
+	Web Pages
 	// Admin is the parent every test starts with: in the hub, and in the planner as a row not linked to the hub yet
 	// (the first request links it).
 	Admin   *Person
@@ -156,6 +160,17 @@ type World struct {
 
 // Option changes how New sets the world up.
 type Option func(*api.Deps)
+
+// WithRealFetcher makes the app fetch links with the real fetcher (api.LinkPhotos), over a fake internet: names and pages
+// are put on w.Web, and w.Internet has the fake DNS and the requests the web received.
+func WithRealFetcher() Option {
+	return func(d *api.Deps) { d.PhotoFetcher = realFetcher{} }
+}
+
+// realFetcher asks New for the real fetcher.
+type realFetcher struct{}
+
+func (realFetcher) PhotoFromLink(context.Context, string) ([]byte, error) { panic("replaced by New") }
 
 // WithSettings changes the settings the app starts with (the environment's, read once at the start).
 func WithSettings(change func(*config.Settings)) Option {
@@ -206,6 +221,11 @@ func New(t *testing.T, options ...Option) *World {
 	deps := api.Deps{DB: conn, Settings: w.Settings, Hub: client, Auth: a, Now: clock.Now, PhotoFetcher: web}
 	for _, option := range options {
 		option(&deps)
+	}
+	if _, ok := deps.PhotoFetcher.(realFetcher); ok {
+		w.Internet = fetchtest.New()
+		w.Web = NetWeb{w.Internet}
+		deps.PhotoFetcher = api.LinkPhotos{Fetcher: w.Internet.Fetcher()}
 	}
 	w.Settings = deps.Settings
 	mux := http.NewServeMux()

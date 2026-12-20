@@ -19,8 +19,6 @@ const (
 	DefaultTZ             = "Europe/Zurich"
 	DefaultAIModel        = "google/gemma-4-31B-it"
 	DefaultAICallsPerHour = 30
-	defaultHubURL         = "http://localhost:8086"
-	defaultHubAppKey      = "meals"
 	defaultDataDir        = "./data"
 	defaultLanguageValue  = "de"
 )
@@ -46,11 +44,6 @@ type Settings struct {
 	// AIFake and BringFake are for browser tests (AI_FAKE=1, BRING_FAKE=1): fixed answers instead of the services.
 	AIFake    bool
 	BringFake bool
-	// HubURL is the family hub as the backend reaches it, HubPublicURL as the browser does (logins), HubAppKey is this
-	// app's key there. All without a trailing "/".
-	HubURL       string
-	HubPublicURL string
-	HubAppKey    string
 }
 
 // env is config.env of Python: the variable, or def when it is unset or empty, stripped of Python's whitespace.
@@ -89,18 +82,8 @@ func FromEnv(getenv func(string) string) (Settings, error) {
 	if origins := env(getenv, "CORS_ORIGINS", ""); origins != "" {
 		s.CORSOrigins = strings.Split(origins, ",")
 	}
-	// The hub client's (family_hub_client): `os.getenv(name) or default`, then rstrip("/"), nothing stripped
-	s.HubURL = strings.TrimRight(orDefault(getenv("HUB_URL"), defaultHubURL), "/")
-	s.HubPublicURL = strings.TrimRight(orDefault(getenv("HUB_PUBLIC_URL"), s.HubURL), "/")
-	s.HubAppKey = orDefault(getenv("HUB_APP_KEY"), defaultHubAppKey)
+	// The hub's addresses and this app's key there are the hub client's to read (hub.Client, when it is used)
 	return s, nil
-}
-
-func orDefault(v, def string) string {
-	if v == "" {
-		return def
-	}
-	return v
 }
 
 // DatabaseURL is DATABASE_URL with its default (database.py). The commands for a backup need only this one, and work
@@ -161,10 +144,18 @@ func (s Settings) AIEnabled() bool {
 	return s.AIToken != "" && s.AIProductID != "" && s.AICallsPerHour > 0
 }
 
+// Hub is the family hub's client as LogSummary needs it: it owns the addresses and the app's key (HUB_URL,
+// HUB_PUBLIC_URL, HUB_APP_KEY), which the settings don't repeat.
+type Hub interface {
+	HubURL() string
+	PublicURL() string
+	AppKey() string
+}
+
 // LogSummary logs what is switched on, at the start: main.start's three lines. Never a secret.
-func (s Settings) LogSummary() {
+func (s Settings) LogSummary(hub Hub) {
 	slog.Info("Recipe mails: " + onOff(s.InboundSecret != "", "configured", "not configured (INBOUND_SECRET empty)"))
-	slog.Info(fmt.Sprintf("Family hub: %s (logins at %s, app key %s)", s.HubURL, s.HubPublicURL, s.HubAppKey))
+	slog.Info(fmt.Sprintf("Family hub: %s (logins at %s, app key %s)", hub.HubURL(), hub.PublicURL(), hub.AppKey()))
 	slog.Info("AI: " + onOff(s.AIEnabled(), "configured", "not configured (no token, product ID or calls)"))
 }
 

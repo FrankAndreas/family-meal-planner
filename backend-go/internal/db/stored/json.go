@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"math"
 	"reflect"
-	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -17,7 +16,11 @@ import (
 
 // JSON is a JSON column holding a T. It is written as SQLAlchemy's JSON type writes it, with Python's json.dumps
 // defaults: ", " and ": " as separators, every non-ASCII character escaped as \uXXXX, floats as Python prints them
-// (2.0, 1e-05), the keys of a struct in the order of its fields and those of a map sorted. NULL reads as T's zero value.
+// (2.0, 1e-05). NULL reads as T's zero value.
+//
+// Python writes a dict's keys in the order the code built it, so objects are written in the order of a struct's
+// fields: declare them in Python's key order. A Go map has no order and is refused (an error from Value), also
+// inside a value; a json.Marshaler's text keeps its own order.
 type JSON[T any] struct{ V T }
 
 // StringList is a JSON column holding a list of strings (settings.staples).
@@ -148,40 +151,7 @@ func dumpMap(out *strings.Builder, v reflect.Value) error {
 		out.WriteString("null")
 		return nil
 	}
-	type entry struct {
-		key string
-		val reflect.Value
-	}
-	entries := make([]entry, 0, v.Len())
-	for iter := v.MapRange(); iter.Next(); {
-		k := iter.Key()
-		var key string
-		switch {
-		case k.Kind() == reflect.String:
-			key = k.String()
-		case k.CanInt():
-			key = strconv.FormatInt(k.Int(), 10)
-		case k.CanUint():
-			key = strconv.FormatUint(k.Uint(), 10)
-		default:
-			return fmt.Errorf("cannot use a %s as a key", k.Type())
-		}
-		entries = append(entries, entry{key, iter.Value()})
-	}
-	sort.Slice(entries, func(i, j int) bool { return entries[i].key < entries[j].key })
-	out.WriteByte('{')
-	for i, e := range entries {
-		if i > 0 {
-			out.WriteString(", ")
-		}
-		dumpString(out, e.key)
-		out.WriteString(": ")
-		if err := dump(out, e.val); err != nil {
-			return err
-		}
-	}
-	out.WriteByte('}')
-	return nil
+	return fmt.Errorf("a %s has no key order: use a struct whose fields are in Python's key order", v.Type())
 }
 
 func dumpStruct(out *strings.Builder, v reflect.Value) error {
@@ -232,19 +202,19 @@ func dumpStruct(out *strings.Builder, v reflect.Value) error {
 	return nil
 }
 
-// reformat writes JSON text a Marshaler made in Python's layout.
+// reformat writes JSON text a Marshaler made in Python's layout, keys in the order they have.
 func reformat(out *strings.Builder, raw []byte) error {
-	var value any
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
-	if err := dec.Decode(&value); err != nil {
-		return err
-	}
-	return dumpAny(out, value)
+	return reformatValue(out, dec)
 }
 
-func dumpAny(out *strings.Builder, v any) error {
-	switch v := v.(type) {
+func reformatValue(out *strings.Builder, dec *json.Decoder) error {
+	tok, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	switch v := tok.(type) {
 	case nil:
 		out.WriteString("null")
 	case bool:
@@ -262,36 +232,32 @@ func dumpAny(out *strings.Builder, v any) error {
 		} else {
 			out.WriteString(text)
 		}
-	case []any:
-		out.WriteByte('[')
-		for i, e := range v {
-			if i > 0 {
+	case json.Delim:
+		closing, key := byte(']'), false
+		if v == '{' {
+			closing, key = '}', true
+		}
+		out.WriteByte(byte(v))
+		for first := true; dec.More(); first = false {
+			if !first {
 				out.WriteString(", ")
 			}
-			if err := dumpAny(out, e); err != nil {
+			if key {
+				name, err := dec.Token()
+				if err != nil {
+					return err
+				}
+				dumpString(out, name.(string))
+				out.WriteString(": ")
+			}
+			if err := reformatValue(out, dec); err != nil {
 				return err
 			}
 		}
-		out.WriteByte(']')
-	case map[string]any:
-		// A Marshaler's own key order is lost by decoding: sorted, as for maps
-		keys := make([]string, 0, len(v))
-		for k := range v {
-			keys = append(keys, k)
+		if _, err := dec.Token(); err != nil {
+			return err
 		}
-		sort.Strings(keys)
-		out.WriteByte('{')
-		for i, k := range keys {
-			if i > 0 {
-				out.WriteString(", ")
-			}
-			dumpString(out, k)
-			out.WriteString(": ")
-			if err := dumpAny(out, v[k]); err != nil {
-				return err
-			}
-		}
-		out.WriteByte('}')
+		out.WriteByte(closing)
 	}
 	return nil
 }

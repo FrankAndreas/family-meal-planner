@@ -265,9 +265,16 @@ func TestJSONLikePython(t *testing.T) {
 		in   any
 		want string
 	}{
-		{[]any{"Ä", map[string]any{"a": 1}}, `["\u00c4", {"a": 1}]`},
+		{[]any{"Ä", struct {
+			A int `json:"a"`
+		}{1}}, `["\u00c4", {"a": 1}]`},
+		// Python's order is the order the code builds the dict in: the struct's fields
+		{struct {
+			B int `json:"b"`
+			A int `json:"a"`
+		}{1, 2}, `{"b": 1, "a": 2}`},
+		{rawJSON(`{"z":1,"a":[1.0,{"y":"ä"}]}`), `{"z": 1, "a": [1.0, {"y": "\u00e4"}]}`},
 		{[]string{}, `[]`},
-		{map[string]int{"b": 2, "a": 1}, `{"a": 1, "b": 2}`},
 		{struct {
 			Name  string  `json:"name"`
 			Items []int   `json:"items"`
@@ -283,6 +290,12 @@ func TestJSONLikePython(t *testing.T) {
 		got, err := (db.JSON[any]{V: c.in}).Value()
 		if err != nil || got != c.want {
 			t.Errorf("%#v: %v, %v; want %s", c.in, got, err, c.want)
+		}
+	}
+	// A map has no order: refused, also inside a value
+	for _, m := range []any{map[string]int{"b": 2, "a": 1}, []any{map[string]any{"a": 1}}} {
+		if _, err := (db.JSON[any]{V: m}).Value(); err == nil {
+			t.Errorf("%#v was written", m)
 		}
 	}
 	// ... and back
@@ -312,3 +325,7 @@ func TestReadingTheSettingsWritesNothing(t *testing.T) {
 		t.Errorf("%d settings rows after reading, want 0", n)
 	}
 }
+
+type rawJSON string
+
+func (r rawJSON) MarshalJSON() ([]byte, error) { return []byte(r), nil }

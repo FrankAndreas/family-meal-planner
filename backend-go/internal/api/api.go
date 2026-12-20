@@ -1,0 +1,195 @@
+// Package api builds the HTTP handler: the meal planner's routes, served with Huma on net/http.
+package api
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"net/http"
+	"reflect"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
+
+	_ "github.com/frankandreas/family-meal-planner/backend-go/internal/apierr" // its init makes Huma's own failures answer in the contract's shape
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
+)
+
+// Deps is what the handlers need. Its fields come with the parts that use them.
+type Deps struct {
+	DB       *sql.DB
+	Settings config.Settings
+	// Now is the clock of the planner's rules (nil: the real one); tests fix it.
+	Now func() time.Time
+}
+
+type server struct {
+	Deps
+	api huma.API
+}
+
+type healthOutput struct {
+	// Any JSON in the document
+	Body any
+}
+
+type requestKey struct{}
+
+// request is the HTTP request of a handler's context (every operation has it, see New).
+func request(ctx context.Context) *http.Request { return ctx.Value(requestKey{}).(*http.Request) }
+
+// New returns the API handler. With CORS_ORIGINS set (Settings.CORSOrigins) the browser tests' frontend, on a port of
+// its own, may call it; in Docker nginx serves both and it is unset.
+func New(deps Deps) http.Handler {
+	_, mux := newServer(deps)
+	var handler http.Handler = unmatched(mux)
+	if len(deps.Settings.CORSOrigins) > 0 {
+		handler = cors(handler, deps.Settings.CORSOrigins)
+	}
+	return handler
+}
+
+func newServer(deps Deps) (*server, *http.ServeMux) {
+	if deps.Now == nil {
+		deps.Now = time.Now
+	}
+	mux := http.NewServeMux()
+	s := &server{Deps: deps, api: humago.New(mux, newConfig())}
+	s.api.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
+		r, _ := humago.Unwrap(ctx)
+		next(huma.WithValue(ctx, requestKey{}, r))
+	})
+
+	huma.Register(s.api, huma.Operation{
+		OperationID: "health",
+		Method:      http.MethodGet,
+		Path:        "/health",
+	}, func(ctx context.Context, _ *struct{}) (*healthOutput, error) {
+		return &healthOutput{Body: map[string]string{"status": "ok"}}, nil
+	})
+	allowUnknownProperties(s.api.OpenAPI().Components.Schemas)
+	return s, mux
+}
+
+// unmatched answers a path no route has as FastAPI does: 404 {"detail": "Not Found"}, and a path with other methods
+// only 405 {"detail": "Method Not Allowed"} with the methods in Allow. ServeMux's own answers are plain text.
+func unmatched(mux *http.ServeMux) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handler, pattern := mux.Handler(r)
+		if pattern != "" {
+			handler.ServeHTTP(w, r)
+			return
+		}
+		// What the mux would say: its status and, for a 405, the Allow header
+		probe := &probeWriter{header: http.Header{}, status: http.StatusOK}
+		handler.ServeHTTP(probe, r)
+		if probe.status != http.StatusNotFound && probe.status != http.StatusMethodNotAllowed {
+			// A redirect to the clean path, say: as it is
+			handler.ServeHTTP(w, r)
+			return
+		}
+		text := http.StatusText(probe.status)
+		if allow := probe.header.Get("Allow"); allow != "" {
+			w.Header().Set("Allow", allow)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(probe.status)
+		_, _ = w.Write([]byte(`{"detail":"` + text + `"}`))
+	})
+}
+
+type probeWriter struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+}
+
+func (p *probeWriter) Header() http.Header         { return p.header }
+func (p *probeWriter) Write(b []byte) (int, error) { return p.body.Write(b) }
+func (p *probeWriter) WriteHeader(status int)      { p.status = status }
+
+// strictTypes are the request types that refuse unknown keys (a 422); the others ignore them, as pydantic's models
+// do unless they say otherwise. Later parts add theirs.
+var strictTypes = map[string]bool{}
+
+// allowUnknownProperties makes the request bodies take properties they don't know and ignore them
+// (Huma refuses them with "additionalProperties": false), except the strictTypes. Dropping the keyword, not setting
+// it to true, keeps "additionalProperties" out of the document's types. Called when every route is
+// registered.
+func allowUnknownProperties(r huma.Registry) {
+	for name, schema := range r.Map() {
+		if strictTypes[name] {
+			continue
+		}
+		if allowed, ok := schema.AdditionalProperties.(bool); ok && !allowed {
+			schema.AdditionalProperties = nil
+		}
+	}
+}
+
+func newConfig() huma.Config {
+	cfg := huma.DefaultConfig("Meal Planner API", "0.1.0")
+	// No "$schema" property in response bodies: the answers are plain JSON
+	cfg.CreateHooks = nil
+	cfg.Transformers = append(cfg.Transformers, emptyLists)
+	return cfg
+}
+
+// emptyLists is applied to every response body: a nil slice is sent as [], not null, so no route has to remember
+// it. A field tagged nullable stays null when nil. The value is copied, never changed in place.
+func emptyLists(_ huma.Context, _ string, v any) (any, error) {
+	if v == nil {
+		return v, nil
+	}
+	copied := reflect.New(reflect.TypeOf(v)).Elem()
+	copied.Set(reflect.ValueOf(v))
+	fillLists(copied, false)
+	return copied.Interface(), nil
+}
+
+// fillLists walks v (settable) through structs, pointers, slices and maps. nullable: v is a field that may be null.
+func fillLists(v reflect.Value, nullable bool) {
+	switch v.Kind() {
+	case reflect.Slice:
+		if v.IsNil() {
+			if !nullable && v.Type().Elem().Kind() != reflect.Uint8 {
+				v.Set(reflect.MakeSlice(v.Type(), 0, 0))
+			}
+			return
+		}
+		// Elements are shared with the caller's slice: copy before changing them
+		copied := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
+		reflect.Copy(copied, v)
+		for i := range copied.Len() {
+			fillLists(copied.Index(i), false)
+		}
+		v.Set(copied)
+	case reflect.Pointer:
+		if !v.IsNil() {
+			copied := reflect.New(v.Type().Elem())
+			copied.Elem().Set(v.Elem())
+			fillLists(copied.Elem(), false)
+			v.Set(copied)
+		}
+	case reflect.Map:
+		if v.IsNil() {
+			return
+		}
+		copied := reflect.MakeMapWithSize(v.Type(), v.Len())
+		for _, key := range v.MapKeys() {
+			elem := reflect.New(v.Type().Elem()).Elem()
+			elem.Set(v.MapIndex(key))
+			fillLists(elem, false)
+			copied.SetMapIndex(key, elem)
+		}
+		v.Set(copied)
+	case reflect.Struct:
+		for i := range v.NumField() {
+			field := v.Type().Field(i)
+			if field.IsExported() {
+				fillLists(v.Field(i), field.Tag.Get("nullable") == "true")
+			}
+		}
+	}
+}

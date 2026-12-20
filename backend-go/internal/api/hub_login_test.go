@@ -41,10 +41,10 @@ func TestCookieLoginNeedsTheHeaderForChanges(t *testing.T) {
 	if got := w.JSON(w.Send("GET", "/api/me", nil, cookie))["name"]; got != admin {
 		t.Fatalf("name = %v", got)
 	}
-	// Another site could make the browser send the cookie, but not this header (the test route stands in for
-	// POST /api/recipes, which a later part adds)
-	w.WantError(w.Send("POST", apitest.ChangeRoute, nil, cookie), 403, "csrf")
-	w.WantStatus(w.Send("POST", apitest.ChangeRoute, nil, apitest.Cookie(admin, true)), 200)
+	body := fields{"title": "Rösti", "servings": 2, "ingredients": []any{}, "steps": []any{}, "tags": []any{}}
+	// Another site could make the browser send the cookie, but not this header
+	w.WantError(w.Send("POST", "/api/recipes", body, cookie), 403, "csrf")
+	w.WantStatus(w.Send("POST", "/api/recipes", body, apitest.Cookie(admin, true)), 201)
 }
 
 func TestNoAccess403(t *testing.T) {
@@ -231,24 +231,18 @@ func TestRemovedPersonHiddenAndBack(t *testing.T) {
 	}
 }
 
-// The stars of a removed person (the rows) stay: the average they count in is the recipes' (a later part).
+// The stars of a removed person stay: the recipe's average still counts them.
 func TestStarsOfARemovedPersonKeepCounting(t *testing.T) {
 	w := apitest.New(t)
 	w.Login(w.Admin)
+	recipe := createRecipe(t, w, w.Admin, defaultTitle)
 	lena := w.Child("Lena")
-	w.Exec(`INSERT INTO recipes (id, title, servings, steps, tags, notes, source_kind, created_at, updated_at)
-		VALUES (1, 'Älplermagronen', 4, '[]', '[]', '', 'manual', '2026-10-30 12:00:00.000000', '2026-10-30 12:00:00.000000')`)
-	for _, r := range []struct {
-		user  int64
-		stars int
-	}{{w.Admin.ID, 2}, {lena.ID, 4}} {
-		w.Exec(`INSERT INTO ratings (recipe_id, user_id, stars, updated_at) VALUES (1, ?, ?, '2026-10-30 12:00:00.000000')`, r.user, r.stars)
-	}
+	w.Do("PUT", idPath(recipe, "/rating"), fields{"stars": 2}, w.Admin)
+	w.Do("PUT", idPath(recipe, "/rating"), fields{"stars": 4}, lena)
 	w.RemoveFromHub(lena)
 	w.Get("/api/users", w.Admin)
-	var avg float64
-	if err := w.DB.QueryRow("SELECT avg(stars) FROM ratings WHERE recipe_id = 1").Scan(&avg); err != nil || avg != 3.0 {
-		t.Fatalf("average = %v, %v", avg, err)
+	if got := w.JSON(w.Get(idPath(recipe, ""), w.Admin))["rating_avg"]; got != 3.0 {
+		t.Fatalf("rating_avg = %v", got)
 	}
 }
 

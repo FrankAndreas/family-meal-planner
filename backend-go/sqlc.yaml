@@ -23,6 +23,13 @@ sql:
           # stored/json.go) where it is used; the rest are text for now
           - column: settings.staples
             go_type: {import: github.com/frankandreas/family-meal-planner/backend-go/internal/db/stored, type: StringList}
+          - column: recipes.steps
+            go_type: {import: github.com/frankandreas/family-meal-planner/backend-go/internal/db/stored, type: StringList}
+          - column: recipes.tags
+            go_type: {import: github.com/frankandreas/family-meal-planner/backend-go/internal/db/stored, type: StringList}
+          # A stored list may hold what is no key: the categories drop it when they are read (categories.clean)
+          - column: recipes.categories
+            go_type: {import: github.com/frankandreas/family-meal-planner/backend-go/internal/db/stored, type: AnyList}
           - db_type: JSON
             go_type: string
           - db_type: JSON

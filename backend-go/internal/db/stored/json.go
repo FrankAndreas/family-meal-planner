@@ -23,6 +23,9 @@ import (
 // inside a value; a json.Marshaler's text keeps its own order.
 type JSON[T any] struct{ V T }
 
+// AnyList is a JSON column holding a list of whatever was stored (recipes.categories: the app drops what is no key).
+type AnyList = JSON[[]any]
+
 // StringList is a JSON column holding a list of strings (settings.staples).
 type StringList = JSON[[]string]
 

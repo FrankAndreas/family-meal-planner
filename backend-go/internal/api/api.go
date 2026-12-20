@@ -28,6 +28,8 @@ type Deps struct {
 	Hub *hub.Client
 	// Auth resolves the logins and owns the people refresh (nil: a new one for DB and Hub).
 	Auth *auth.Auth
+	// PhotoFetcher reads the picture a link shows (nil: every link fails; the fetch of a later part is wired in)
+	PhotoFetcher PhotoFetcher
 	// Now is the clock of the planner's rules (nil: the real one); tests fix it.
 	Now func() time.Time
 }
@@ -103,6 +105,7 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 	})
 	s.registerUsers()
 	s.registerSettings()
+	s.registerRecipes()
 	allowUnknownProperties(s.api.OpenAPI().Components.Schemas)
 	return s, mux
 }

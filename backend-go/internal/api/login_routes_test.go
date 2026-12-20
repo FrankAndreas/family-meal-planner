@@ -12,7 +12,7 @@ import (
 var paramRe = regexp.MustCompile(`\{[^}]+\}`)
 
 // Every route of the API is behind the login (and a cookie login's change header) except the two the pages read before
-// anyone is logged in, /api/config and /api/hub. The test goes through the routes the OpenAPI document lists, so a
+// anyone is logged in, /api/config and /api/hub, and the photos: <img> can't send the token (checked apart, below). The test goes through the routes the OpenAPI document lists, so a
 // route that a later part registers without the login fails here, whatever it does: nothing is listed by hand.
 func TestEveryApiRouteIsBehindTheLogin(t *testing.T) {
 	w := apitest.New(t)
@@ -23,7 +23,7 @@ func TestEveryApiRouteIsBehindTheLogin(t *testing.T) {
 
 	checked := 0
 	for path, operations := range doc.Paths {
-		if !strings.HasPrefix(path, "/api/") || path == "/api/config" || path == "/api/hub" {
+		if !strings.HasPrefix(path, "/api/") || path == "/api/config" || path == "/api/hub" || path == "/api/photos/{name}" {
 			continue
 		}
 		for method := range operations {
@@ -40,6 +40,11 @@ func TestEveryApiRouteIsBehindTheLogin(t *testing.T) {
 				}
 			}
 		}
+	}
+	// The photos need no login (their names are random; from outside Cloudflare Access lets only the family through):
+	// without one a missing photo is a 404, not a 401, and a change is not what they take
+	if r := w.Do("GET", "/api/photos/"+strings.Repeat("0", 32)+".jpg", nil, nil); r.StatusCode != http.StatusNotFound {
+		t.Errorf("a photo without a login: %d %s, want 404", r.StatusCode, w.Body(r))
 	}
 	// /api/me, /api/users, /api/users/removed, DELETE /api/users/{id}, GET and PATCH /api/settings
 	if checked < 6 {

@@ -89,8 +89,8 @@ type Recipe struct {
 	ServingsUnit    sql.NullString
 	PrepMinutes     sql.NullInt64
 	CookMinutes     sql.NullInt64
-	Steps           string
-	Tags            string
+	Steps           stored.StringList
+	Tags            stored.StringList
 	Notes           string
 	SourceKind      string
 	SourceUrl       sql.NullString
@@ -101,7 +101,7 @@ type Recipe struct {
 	UpdatedAt       stored.Time
 	DeletedAt       stored.NullTime
 	Original        sql.NullString
-	Categories      string
+	Categories      stored.AnyList
 	AiCategorizedAt stored.NullTime
 }
 

@@ -3,8 +3,10 @@ package api_test
 // tests/test_settings.py
 
 import (
+	"net/http/httptest"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/apitest"
@@ -114,5 +116,62 @@ func TestStapleLimits(t *testing.T) {
 	w.WantStatus(r, 200)
 	if got := w.JSON(r); got["family_size"] != 4.0 || got["week_start"] != 1.0 || len(got["staples"].([]any)) != 50 {
 		t.Errorf("after nulls: %v", got)
+	}
+}
+
+// Keys are matched exactly (Pydantic's are): Go's JSON would fold case and Unicode, so the middleware drops the others.
+func TestKeysMatchExactly(t *testing.T) {
+	w := apitest.New(t)
+	patch := func(body string) {
+		t.Helper()
+		w.WantStatus(w.SendRaw("PATCH", "/api/settings", body, w.Admin.Headers()), 200)
+	}
+	week := func() any { return w.JSON(w.Get("/api/settings", w.Admin))["week_start"] }
+	patch(`{"Week_Start": 1}`)
+	if got := week(); got != 5.0 {
+		t.Fatalf("week_start = %v after Week_Start", got)
+	}
+	// Of a key sent twice the last counts; a key that only differs in case is another one
+	patch(`{"week_start": 2, "WEEK_START": 3}`)
+	if got := week(); got != 2.0 {
+		t.Fatalf("week_start = %v, want 2", got)
+	}
+	patch(`{"week_start": 4, "week_start": 6}`)
+	if got := week(); got != 6.0 {
+		t.Fatalf("week_start = %v, want 6", got)
+	}
+	patch(`{"ſtaples": ["X"]}`)
+	if got := w.JSON(w.Get("/api/settings", w.Admin))["staples"]; !reflect.DeepEqual(got, staples) {
+		t.Fatalf("staples = %v", got)
+	}
+	// An unknown key next to a refused value doesn't hide it
+	w.WantStatus(w.SendRaw("PATCH", "/api/settings", `{"Family_Size": 1, "family_size": 0}`, w.Admin.Headers()), 422)
+}
+
+// A body that isn't said to be JSON, or isn't UTF-8, counts as no body: 422 as in FastAPI, not Huma's 415.
+func TestABodyThatIsNoJsonIs422(t *testing.T) {
+	w := apitest.New(t)
+	for name, c := range map[string]struct{ contentType, body string }{
+		"text/plain":   {"text/plain", `{"week_start": 1}`},
+		"no type":      {"", `{"week_start": 1}`},
+		"not UTF-8":    {"application/json", "{\"staples\": [\"\xff\"]}"},
+		"vendor +json": {"application/vnd.x+json", `{"week_start": 1}`},
+	} {
+		headers := w.Admin.Headers()
+		headers["Content-Type"] = c.contentType
+		req := httptest.NewRequest("PATCH", "/api/settings", strings.NewReader(c.body))
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		if c.contentType == "" {
+			req.Header.Del("Content-Type")
+		}
+		want := 422
+		if name == "vendor +json" {
+			want = 200
+		}
+		if r := w.Serve(req); r.StatusCode != want {
+			t.Errorf("%s: %d %s, want %d", name, r.StatusCode, w.Body(r), want)
+		}
 	}
 }

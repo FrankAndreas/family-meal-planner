@@ -106,10 +106,14 @@ func RequestToken(r *http.Request) (string, bool) {
 	if strings.EqualFold(scheme, "bearer") && strings.TrimSpace(value) != "" {
 		return strings.TrimSpace(value), false
 	}
-	if cookie, err := r.Cookie(CookieName); err == nil && cookie.Value != "" {
-		return cookie.Value, true
+	// Starlette keeps the last of two cookies of a name
+	var last string
+	for _, cookie := range r.Cookies() {
+		if cookie.Name == CookieName {
+			last = cookie.Value
+		}
 	}
-	return "", false
+	return last, last != ""
 }
 
 // RequestLogin is the request's login (nil: none), and whether a change needs the header. From outside only

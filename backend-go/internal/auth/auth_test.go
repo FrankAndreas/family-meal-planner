@@ -30,6 +30,7 @@ func TestRequestLogin(t *testing.T) {
 		"another scheme":   {r: request("Authorization", "Basic abc"), none: true},
 		"empty bearer":     {r: request("Authorization", "Bearer  "), none: true},
 		"cookie":           {r: request("Cookie", "hub_session=xyz"), token: "xyz", needHeader: true},
+		"last cookie wins": {r: request("Cookie", "hub_session=old; hub_session=new"), token: "new", needHeader: true},
 		"bearer beats it":  {r: request("Authorization", "Bearer abc", "Cookie", "hub_session=xyz"), token: "abc"},
 		"outside nothing":  {r: request("Cf-Connecting-Ip", "203.0.113.7"), none: true, needHeader: true},
 		"outside hub":      {r: request("Cf-Connecting-Ip", "203.0.113.7", "Authorization", "Bearer abc"), none: true, needHeader: true},

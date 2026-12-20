@@ -3,8 +3,10 @@ package apierr
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -33,5 +35,24 @@ func TestADeadlineIsStillLogged(t *testing.T) {
 	newError(500, "unexpected error occurred", fmt.Errorf("hub: %w", context.DeadlineExceeded))
 	if !strings.Contains(logged.String(), "level=ERROR") || !strings.Contains(logged.String(), "deadline") {
 		t.Fatalf("log = %q", logged.String())
+	}
+}
+
+func TestNotFoundAndRefused(t *testing.T) {
+	var e *Error
+	if err := NotFound("recipe_not_found"); !errors.As(err, &e) || e.Status != 404 || e.Detail != "recipe_not_found" {
+		t.Errorf("NotFound = %#v", err)
+	}
+	wrapped := fmt.Errorf("import: %w", Refuse("too_big", map[string]any{"max": 3}))
+	if err := Answer(wrapped); !errors.As(err, &e) || e.Status != 400 ||
+		!reflect.DeepEqual(e.Detail, map[string]any{"code": "too_big", "max": 3}) {
+		t.Errorf("Answer(Refuse) = %#v", err)
+	}
+	if err := Answer(Missing("gone", nil)); !errors.As(err, &e) || e.Status != 404 || e.Detail != "gone" {
+		t.Errorf("Answer(Missing) = %#v", err)
+	}
+	plain := errors.New("x")
+	if Answer(plain) != plain {
+		t.Error("another error changed")
 	}
 }

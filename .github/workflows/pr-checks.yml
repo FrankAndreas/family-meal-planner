@@ -34,8 +34,9 @@ jobs:
           load: true
           cache-from: type=gha,scope=go-dev
           cache-to: type=gha,mode=max,scope=go-dev
+      # As the runner's user, not root, who may read and write everything: some tests take rights away
       - run: |
-          docker run --rm -v "$PWD":/src -w /src/backend-go \
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/src -w /src/backend-go \
             -e HOME=/tmp -e GOCACHE=/tmp/go-build -e GOMODCACHE=/tmp/go-mod -e GOFLAGS=-buildvcs=false \
             meal-planner-go-dev sh -c 'go vet ./... && go test ./...'
       # The generated query code is committed: it must be what sqlc (the version the dev image pins) makes of the

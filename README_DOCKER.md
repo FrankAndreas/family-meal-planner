@@ -188,9 +188,14 @@ Parents see each person's AI calls this month in **Einstellungen → KI-Nutzung*
 `scripts/nas-update.sh` checks for new images and installs them, the same way as in the other family
 apps:
 - it pulls the images
-- if there is a new one, it backs up the database to `db-backups/`, keeps the old images as
-  `:previous` and restarts the app
+- if there is a new one (or the compose file names another image), it backs up the database to `db-backups/`
+  (`meals-*.sqlite.gz`, checked to be whole), keeps the old images as `:previous` and restarts the app
 - it waits until the backend is healthy, logging to `logs/update.log`
+- if it doesn't get healthy, it puts the previous images and the database from just before back (rollback) and ends
+  with an error; that works between the Python and the Go backend in both directions. An update that was cut off
+  (a power cut) is finished or undone by the next run
+- the backup works whichever backend runs: the Go one with `meal-planner backup -`, the Python one with its own
+  Python; if the backend is stopped or restarting, in a one-off container on the same data
 
 1. Copy `scripts/nas-update.sh` into `/volume1/docker/meals` and make it executable (or let
    `scripts/deploy-nas.sh` upload it):
@@ -214,12 +219,14 @@ scripts/deploy-nas.sh
 
 ### Rolling back an update
 
-If a new version misbehaves, go back to the previous one. First **disable the scheduled task**, otherwise the next
+The update script does this by itself when the new version doesn't get healthy. By hand, if a new version
+misbehaves, go back to the previous one. First **disable the scheduled task**, otherwise the next
 night installs the same version again. Then, in the app folder:
 
 ```bash
 cd /volume1/docker/meals
-# 1. Point latest at the previous images (frontend only if it was updated; see logs/update.log)
+# 1. Point latest at the previous images (frontend only if it was updated; see logs/update.log).
+#    With the Go backend in compose.yaml, the backend's name ends in /backend-go.
 sudo docker tag ghcr.io/frankandreas/family-meal-planner/backend:previous ghcr.io/frankandreas/family-meal-planner/backend:latest
 sudo docker tag ghcr.io/frankandreas/family-meal-planner/frontend:previous ghcr.io/frankandreas/family-meal-planner/frontend:latest
 
@@ -239,3 +246,43 @@ sudo docker-compose up -d backend frontend
 ```
 
 Re-enable the task once a fixed version is published.
+
+### Trying the Go backend
+
+The Go backend is the same API as the Python one, in a second image
+(`ghcr.io/frankandreas/family-meal-planner/backend-go`). Python and Go share the database and the data folder, and
+nothing is converted, so switching in either direction is a change of the image line and a run of the update script.
+The Go backend is reachable only after its image is published (a merge into `main` whose pipeline is green); until
+then the NAS has nothing to pull. Everything below is done by Andreas on the NAS and from the laptop.
+
+1. Merge, and wait until the pipeline on `main` is green and the image is published.
+2. Make the package `backend-go` public (GitHub, Packages, Package settings), like the other images; or log in to
+   `ghcr.io` as root on the NAS (see above).
+3. Edit `/volume1/docker/meals/compose.yaml` on the NAS once. In the `backend` service:
+   - the image: `image: ghcr.io/frankandreas/family-meal-planner/backend-go:latest`
+   - the healthcheck that fits both backends (the Go one answers `meal-planner healthcheck`, the Python one has
+     `python3`):
+     ```yaml
+     test: [ "CMD-SHELL", "meal-planner healthcheck 2>/dev/null || python3 -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\")' 2>/dev/null || exit 1" ]
+     ```
+   - under `environment`: `- GOMEMLIMIT=64MiB` (Go's soft memory limit; Python ignores it)
+4. From the laptop, run `scripts/deploy-nas.sh`. It uploads the update script and runs it on the NAS: it backs up the
+   database, keeps the Python image as `backend-go:previous`, starts the Go backend and waits until it is healthy.
+   If it isn't, the script puts the Python image and the database from before back by itself.
+
+Always the update script, never `docker compose up`: the script keeps the old image, takes the backup and can undo
+the switch; `docker compose up` does none of it.
+
+Checklist after the switch:
+- log in at home (`https://essen.local.<domain>`) and from outside
+- add a recipe with a photo
+- send a recipe mail and import it from the inbox
+- plan a week
+- send the shopping list to Bring
+- `sudo docker stats --no-stream meals-backend`: the memory stays small (the limit is soft, 64 MiB)
+- next morning, read `logs/update.log`: the night's run said "Up to date"
+
+The way back: in `compose.yaml` put the old image line back
+(`image: ghcr.io/frankandreas/family-meal-planner/backend:latest`) and run `scripts/deploy-nas.sh` again (always the
+update script, never `docker compose up`). The healthcheck and `GOMEMLIMIT` can stay: they fit both. The database
+needs no conversion, because both backends write it the same way. What was entered while Go ran stays.

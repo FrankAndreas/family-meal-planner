@@ -15,8 +15,10 @@ package importer
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"log/slog"
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -160,24 +162,50 @@ type original struct {
 	Language    string        `json:"language"`
 }
 
+// pageIngredients are the ingredients of a draft read from a page: ingredient_parse.parse_line makes a whole amount an
+// int there (2, not 2.0), while the AI's draft always has floats.
+type pageIngredients []recipes.Ingredient
+
+func (l pageIngredients) MarshalJSON() ([]byte, error) {
+	type ingredient struct {
+		Amount *pyNum  `json:"amount"`
+		Unit   *string `json:"unit"`
+		Name   string  `json:"name"`
+		Note   string  `json:"note"`
+	}
+	out := make([]ingredient, len(l))
+	for n, i := range l {
+		out[n] = ingredient{Unit: i.Unit, Name: i.Name, Note: i.Note}
+		if i.Amount != nil {
+			a := *i.Amount
+			out[n].Amount = &pyNum{a, a == math.Trunc(a) && !math.IsInf(a, 0)}
+		}
+	}
+	return json.Marshal(out)
+}
+
+func (l *pageIngredients) UnmarshalJSON(b []byte) error {
+	return json.Unmarshal(b, (*[]recipes.Ingredient)(l))
+}
+
 // pageDraft is a draft read from a page (jsonld, microdata or Swissmilk), as Python's dict has it after the importer
 // replaced "image_url" by "photo": the keys in the order they were added.
 type pageDraft struct {
-	Title        string               `json:"title"`
-	Servings     pyNum                `json:"servings"`
-	ServingsUnit *string              `json:"servings_unit"`
-	PrepMinutes  *int64               `json:"prep_minutes"`
-	CookMinutes  *int64               `json:"cook_minutes"`
-	Ingredients  []recipes.Ingredient `json:"ingredients"`
-	Steps        []string             `json:"steps"`
-	Tags         []string             `json:"tags"`
-	Categories   []string             `json:"categories"`
-	Notes        string               `json:"notes"`
-	Language     *string              `json:"language"`
-	SourceURL    string               `json:"source_url"`
-	Uncertain    []string             `json:"uncertain"`
-	Photo        *string              `json:"photo"`
-	Original     *original            `json:"original,omitempty"`
+	Title        string          `json:"title"`
+	Servings     pyNum           `json:"servings"`
+	ServingsUnit *string         `json:"servings_unit"`
+	PrepMinutes  *int64          `json:"prep_minutes"`
+	CookMinutes  *int64          `json:"cook_minutes"`
+	Ingredients  pageIngredients `json:"ingredients"`
+	Steps        []string        `json:"steps"`
+	Tags         []string        `json:"tags"`
+	Categories   []string        `json:"categories"`
+	Notes        string          `json:"notes"`
+	Language     *string         `json:"language"`
+	SourceURL    string          `json:"source_url"`
+	Uncertain    []string        `json:"uncertain"`
+	Photo        *string         `json:"photo"`
+	Original     *original       `json:"original,omitempty"`
 }
 
 // aiDraft is a draft the AI read: its keys in the order the AI's validated draft has them, then what the importer adds.
@@ -212,7 +240,7 @@ type draftParts struct {
 }
 
 func (d *pageDraft) parts() draftParts {
-	return draftParts{&d.Title, &d.Ingredients, &d.Steps, &d.Tags, &d.Notes, d.Language, &d.Uncertain, &d.Original}
+	return draftParts{&d.Title, (*[]recipes.Ingredient)(&d.Ingredients), &d.Steps, &d.Tags, &d.Notes, d.Language, &d.Uncertain, &d.Original}
 }
 
 func (d *aiDraft) parts() draftParts {
@@ -303,7 +331,7 @@ func ignoreFetch(err error) error {
 func toPage(d recipes.Draft, photo *string) pageDraft {
 	return pageDraft{
 		Title: d.Title, Servings: pyNum{d.Servings, d.ServingsAreInt}, ServingsUnit: d.ServingsUnit, PrepMinutes: d.PrepMinutes,
-		CookMinutes: d.CookMinutes, Ingredients: d.Ingredients, Steps: d.Steps, Tags: d.Tags, Categories: d.Categories,
+		CookMinutes: d.CookMinutes, Ingredients: pageIngredients(d.Ingredients), Steps: d.Steps, Tags: d.Tags, Categories: d.Categories,
 		Notes: d.Notes, Language: d.Language, SourceURL: d.SourceURL, Uncertain: d.Uncertain, Photo: photo,
 	}
 }

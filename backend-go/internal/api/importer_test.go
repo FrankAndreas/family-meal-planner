@@ -747,7 +747,7 @@ func TestDraftsAreStoredAsPythonWritesThem(t *testing.T) {
 	if err := w.DB.QueryRow(`SELECT draft FROM inbox_items WHERE id = ?`, id).Scan(&draft); err != nil {
 		t.Fatal(err)
 	}
-	want := `{"title": "Nur Name", "servings": 4, "servings_unit": null, "prep_minutes": null, "cook_minutes": null, "ingredients": [{"amount": 2.0, "unit": null, "name": "Eier", "note": ""}], "steps": [], "tags": [], "categories": [], "notes": "", "language": null, "source_url": "https://blog.example/n", "uncertain": [], "photo": null}`
+	want := `{"title": "Nur Name", "servings": 4, "servings_unit": null, "prep_minutes": null, "cook_minutes": null, "ingredients": [{"amount": 2, "unit": null, "name": "Eier", "note": ""}], "steps": [], "tags": [], "categories": [], "notes": "", "language": null, "source_url": "https://blog.example/n", "uncertain": [], "photo": null}`
 	if draft != want {
 		t.Fatalf("\n got %s\nwant %s", draft, want)
 	}
@@ -779,5 +779,39 @@ func TestReadingTheInboxWritesNothing(t *testing.T) {
 	var status string
 	if err := w.DB.QueryRow(`SELECT status FROM inbox_items WHERE id = ?`, id).Scan(&status); err != nil || status != "processing" {
 		t.Fatalf("%s %v", status, err)
+	}
+}
+
+// The page drafts are byte for byte what Python writes (expected text generated once with the Python importer's own
+// functions): whole amounts are ints, a translated draft keeps them and has its "original" last, a Swissmilk draft
+// has no language.
+func TestPageDraftsAreStoredAsPythonWritesThem(t *testing.T) {
+	w, rec := importWorld(t)
+	rec.answer = func(content []ai.Part) (string, error) {
+		if strings.Contains(content[0].Text, "TRANSLATE:") {
+			return `{"title": "Saftige Brownies", "ingredients": [{"name": "Eier", "note": "reif"}, {"name": "Milch", "note": ""}, {"name": "Salz", "note": ""}], "steps": ["Mixen."], "notes": "", "tags": []}`, nil
+		}
+		return "", ai.ErrFailed
+	}
+	page(w, "https://blog.example/en", "text/html", []byte(`<script type="application/ld+json">{"@type": "Recipe", "name": "Fudgy brownies", "inLanguage": "en", "recipeYield": "9", "recipeIngredient": ["2 eggs", "1.5 dl milk", "a pinch of salt"], "recipeInstructions": ["Blend."]}</script>`))
+	htmlPage(t, w, gratin, "swissmilk-recipe.html")
+	stored := func(id int64) string {
+		var draft string
+		if err := w.DB.QueryRow(`SELECT draft FROM inbox_items WHERE id = ?`, id).Scan(&draft); err != nil {
+			t.Fatal(err)
+		}
+		return draft
+	}
+	translated := idOf(postURL(w, w.Admin, "https://blog.example/en"))
+	w.Importer.Wait()
+	want := `{"title": "Saftige Brownies", "servings": 9.0, "servings_unit": null, "prep_minutes": null, "cook_minutes": null, "ingredients": [{"amount": 2, "unit": null, "name": "Eier", "note": "reif"}, {"amount": 1.5, "unit": "dl", "name": "Milch", "note": ""}, {"amount": null, "unit": null, "name": "Salz", "note": ""}], "steps": ["Mixen."], "tags": [], "categories": [], "notes": "", "language": "de", "source_url": "https://blog.example/en", "uncertain": [], "photo": null, "original": {"title": "Fudgy brownies", "ingredients": [{"name": "eggs", "note": ""}, {"name": "milk", "note": ""}, {"name": "a pinch of salt", "note": ""}], "steps": ["Blend."], "notes": "", "tags": [], "language": "en"}}`
+	if got := stored(translated); got != want {
+		t.Fatalf("\n got %s\nwant %s", got, want)
+	}
+	swissmilk := idOf(postURL(w, w.Admin, gratin))
+	w.Importer.Wait()
+	want = `{"title": "Kartoffelgratin", "servings": 4.0, "servings_unit": null, "prep_minutes": 20, "cook_minutes": 50, "ingredients": [{"amount": 800, "unit": "g", "name": "mehligkochende Kartoffeln", "note": ""}, {"amount": 3, "unit": "dl", "name": "Milch", "note": ""}, {"amount": 3, "unit": "dl", "name": "Rahm", "note": ""}, {"amount": 1, "unit": null, "name": "Knoblauchzehen", "note": "1 - 2, gepresst, nach Belieben"}, {"amount": null, "unit": null, "name": "Salz", "note": ""}, {"amount": null, "unit": null, "name": "Pfeffer", "note": ""}, {"amount": null, "unit": null, "name": "Muskatnuss", "note": ""}, {"amount": 50, "unit": "g", "name": "Gruy\u00e8re AOP", "note": "50 - 100, gerieben"}, {"amount": null, "unit": null, "name": "Butterfl\u00f6ckli", "note": "nach Belieben"}], "steps": ["Alle Zutaten bereitstellen. Ofen auf 180\u00b0C Ober-/Unterhitze vorheizen (Heissluft/Umluft ca. 160\u00b0C). Kartoffeln waschen, sch\u00e4len und in gleichm\u00e4ssige Scheiben von 2-3 mm schneiden oder hobeln.", "Kartoffelscheiben in die Form schichten.", "Milch, Rahm und nach Belieben Knoblauch mischen, w\u00fcrzen.", "Guss \u00fcber die Kartoffeln giessen. Die Kartoffeln sollten dabei ganz bedeckt sein, da sie sonst braun werden.", "Auf der untersten Rille des vorgeheizten Ofens ca. 40-50 Minuten backen. Garprobe: Mit einem Messer in eine Kartoffelscheibe stechen. Kann es ohne Widerstand herausgezogen werden, sind die Kartoffeln gar.", "Ofentemperatur um 40\u00b0C erh\u00f6hen. K\u00e4se und nach Belieben Butterfl\u00f6ckli \u00fcber den Gratin verteilen und in der oberen H\u00e4lfte des Ofens ca. 10 Minuten \u00fcberbacken, heiss servieren."], "tags": ["Vegetarisch", "Zum Vorbereiten", "Klassiker", "Grundrezept", "Hauptg\u00e4nge"], "categories": [], "notes": "", "language": null, "source_url": "https://www.swissmilk.ch/de/rezepte-kochideen/rezepte/LM_div_0812_03/kartoffelgratin/", "uncertain": [], "photo": null}`
+	if got := stored(swissmilk); got != want {
+		t.Fatalf("\n got %s\nwant %s", got, want)
 	}
 }

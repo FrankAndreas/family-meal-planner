@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -241,5 +242,44 @@ func TestThePasswordIsInNoErrorAndNoLog(t *testing.T) {
 	}
 	if strings.Contains(logged.String(), "geheim") {
 		t.Fatalf("log = %s", logged.String())
+	}
+}
+
+// A redirect is not followed: the body (the password, the refresh token) is not sent again, maybe to another host.
+func TestARedirectIsNotFollowed(t *testing.T) {
+	var reached bool
+	other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
+	defer other.Close()
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL, http.StatusTemporaryRedirect)
+	}))
+	defer first.Close()
+	resp, err := bring.DefaultClient().Post(first.URL, "application/x-www-form-urlencoded", strings.NewReader("password=geheim"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if reached || resp.StatusCode != http.StatusTemporaryRedirect {
+		t.Fatalf("reached = %v, status %d", reached, resp.StatusCode)
+	}
+}
+
+// A redirect answer is a failure, not an empty success.
+func TestARedirectAnswerIsBringFailed(t *testing.T) {
+	client, _ := stubbed(auth, status{307, ""})
+	session, _ := client.Login(context.Background(), "a@b.ch", "geheim")
+	wantFailed(t, client.Add(context.Background(), session, "l-1", []bring.Item{{Name: "Milch"}}), "bring_failed")
+}
+
+// What is logged and answered about a failed call has no URL: it holds the user's and the list's uuid.
+func TestNoUrlInLogOrError(t *testing.T) {
+	var logged bytes.Buffer
+	failure := &url.Error{Op: "Get", URL: "https://api.getbring.com/rest/bringusers/u-1/lists", Err: errors.New("connection refused")}
+	n := &network{answers: []any{auth, failure}}
+	client := &bring.HTTP{Client: &http.Client{Transport: n}, Log: slog.New(slog.NewTextHandler(&logged, nil))}
+	session, _ := client.Login(context.Background(), "a@b.ch", "geheim")
+	_, err := client.Lists(context.Background(), session)
+	if err == nil || strings.Contains(err.Error(), "u-1") || strings.Contains(logged.String(), "u-1") || !strings.Contains(logged.String(), "connection refused") {
+		t.Fatalf("err = %v, log = %s", err, logged.String())
 	}
 }

@@ -45,6 +45,15 @@ func same(t *testing.T, got, want any) {
 	}
 }
 
+// addUp is AddUp without whether Python holds an int (see TestAddUpIntsAsPythonHoldsThem).
+func addUp(in []shopping.Part) []shopping.Part {
+	out := shopping.AddUp(in)
+	for i := range out {
+		out[i].IsInt = false
+	}
+	return out
+}
+
 func TestSameNameSameUnitAdds(t *testing.T) {
 	lines := shopping.Combine([]shopping.Source{src("Hörnli", amount(200), "g", "A"), src("Hörnli", amount(300), "g", "B")}, nil, nil)
 	if len(lines) != 1 {
@@ -63,14 +72,14 @@ func TestCaseAndAccentsCombine(t *testing.T) {
 }
 
 func TestMassAddsAcrossUnits(t *testing.T) {
-	same(t, shopping.AddUp([]shopping.Part{p(200, "g"), p(0.5, "kg")}), []shopping.Part{p(700, "g")})
-	same(t, shopping.AddUp([]shopping.Part{p(800, "g"), p(0.5, "kg")}), []shopping.Part{p(1.3, "kg")})
+	same(t, addUp([]shopping.Part{p(200, "g"), p(0.5, "kg")}), []shopping.Part{p(700, "g")})
+	same(t, addUp([]shopping.Part{p(800, "g"), p(0.5, "kg")}), []shopping.Part{p(1.3, "kg")})
 }
 
 func TestVolumeAddsAcrossUnits(t *testing.T) {
-	same(t, shopping.AddUp([]shopping.Part{p(3, "dl"), p(4, "dl")}), []shopping.Part{p(7, "dl")})
-	same(t, shopping.AddUp([]shopping.Part{p(5, "dl"), p(1, "l")}), []shopping.Part{p(1.5, "l")})
-	same(t, shopping.AddUp([]shopping.Part{p(50, "ml"), p(20, "ml")}), []shopping.Part{p(70, "ml")})
+	same(t, addUp([]shopping.Part{p(3, "dl"), p(4, "dl")}), []shopping.Part{p(7, "dl")})
+	same(t, addUp([]shopping.Part{p(5, "dl"), p(1, "l")}), []shopping.Part{p(1.5, "l")})
+	same(t, addUp([]shopping.Part{p(50, "ml"), p(20, "ml")}), []shopping.Part{p(70, "ml")})
 }
 
 func TestUnitsThatDontAddStayOnOneLine(t *testing.T) {
@@ -82,8 +91,8 @@ func TestUnitsThatDontAddStayOnOneLine(t *testing.T) {
 }
 
 func TestUnitlessAmountIsItsOwnUnit(t *testing.T) {
-	same(t, shopping.AddUp([]shopping.Part{p(2, ""), p(3, "")}), []shopping.Part{p(5, "")})
-	same(t, shopping.AddUp([]shopping.Part{p(2, ""), p(100, "g")}), []shopping.Part{p(2, ""), p(100, "g")})
+	same(t, addUp([]shopping.Part{p(2, ""), p(3, "")}), []shopping.Part{p(5, "")})
+	same(t, addUp([]shopping.Part{p(2, ""), p(100, "g")}), []shopping.Part{p(2, ""), p(100, "g")})
 }
 
 func TestNoAmountAddsNothing(t *testing.T) {
@@ -224,9 +233,9 @@ func TestAliasGivesAUnitlessAmountItsUnit(t *testing.T) {
 }
 
 func TestCountedAmountsRoundUpToWholeOnes(t *testing.T) {
-	same(t, shopping.AddUp([]shopping.Part{p(1.5, "bunch")}), []shopping.Part{p(2, "bunch")})
-	same(t, shopping.AddUp([]shopping.Part{p(0.5, "")}), []shopping.Part{p(1, "")})
-	same(t, shopping.AddUp([]shopping.Part{p(2.0000001, "")}), []shopping.Part{p(2, "")})
+	same(t, addUp([]shopping.Part{p(1.5, "bunch")}), []shopping.Part{p(2, "bunch")})
+	same(t, addUp([]shopping.Part{p(0.5, "")}), []shopping.Part{p(1, "")})
+	same(t, addUp([]shopping.Part{p(2.0000001, "")}), []shopping.Part{p(2, "")})
 }
 
 func TestSpoonfulsOrNoAmountStartAsProbablyAtHome(t *testing.T) {
@@ -268,18 +277,42 @@ func TestNamesThatDifferByANumberStayApart(t *testing.T) {
 	same(t, names(shopping.Combine(sources, nil, nil)), []string{"Zutat 1", "Zutat 2", "Zutat 3"})
 }
 
-// The list's version is Python's: the first 32 hex digits of the SHA-256 of json.dumps(lines, default=str, sort_keys=True),
-// so a client that holds a version from one backend can send to the other. The expected values come from Python 3.
-func TestVersionIsPythons(t *testing.T) {
-	lines := []shopping.Line{
-		{Key: "hornli", Name: "Hörnli", Amounts: []shopping.Part{p(300, "g")}, Meals: []string{"Älplermagronen"}},
-		{
-			Key: "salz", Name: "Salz", Amounts: []shopping.Part{p(1.5, "tsp"), {Amount: 1, IsInt: true}}, Extras: []string{"2 Pack"},
-			Meals: []string{"A", "B"}, Staple: true, Details: []string{"fein"},
-		},
+// AddUp holds an amount as an int where Python does (g, ml and pinch round with an int step), which shows in the version.
+// Expected kinds from Python's add_up.
+func TestAddUpIntsAsPythonHoldsThem(t *testing.T) {
+	for _, c := range []struct {
+		in   []shopping.Part
+		want shopping.Part
+	}{
+		{[]shopping.Part{p(200, "g"), p(0.5, "kg")}, shopping.Part{Amount: 700, Unit: "g", IsInt: true}},
+		{[]shopping.Part{p(3, "dl"), p(4, "dl")}, shopping.Part{Amount: 7, Unit: "dl"}},
+		{[]shopping.Part{p(50, "ml"), p(20, "ml")}, shopping.Part{Amount: 70, Unit: "ml", IsInt: true}},
+		{[]shopping.Part{p(0.3, "pinch")}, shopping.Part{Amount: 1, Unit: "pinch", IsInt: true}},
+		{[]shopping.Part{p(2, "pinch")}, shopping.Part{Amount: 2, Unit: "pinch", IsInt: true}},
+		{[]shopping.Part{p(800, "g"), p(0.5, "kg")}, shopping.Part{Amount: 1.3, Unit: "kg"}},
+		{[]shopping.Part{p(5, "dl"), p(1, "l")}, shopping.Part{Amount: 1.5, Unit: "l"}},
+	} {
+		same(t, shopping.AddUp(c.in), []shopping.Part{c.want})
 	}
-	got, err := shopping.Version(lines, []bool{true, false})
-	if err != nil || got != "d5835526f07740a41289600ba8532633" {
+}
+
+// The list's version is Python's: the first 32 hex digits of the SHA-256 of json.dumps(lines, default=str, sort_keys=True),
+// so a client that holds a version from one backend can send to the other. The literal comes from Python's real
+// combine() with the lines _out builds (venv python): g and ml and pinch as ints, dl, tsp and counted as floats.
+func TestVersionIsPythons(t *testing.T) {
+	f := func(a float64) *float64 { return &a }
+	g150 := 300.0 // scale(200.0, "g", 1.5)
+	sources := []shopping.Source{
+		src("Hörnli", &g150, "g", "A"), src("Hörnli", f(0.5), "kg", "B"), src("Milch", f(3), "dl", "A"), src("Milch", f(20), "ml", "B"),
+		src("Pfeffer", f(0.3), "pinch", "A"), src("Salz", f(1.5), "tsp", "A"), src("Eier", f(1.5), "", "A"), src("Hefe", f(7), "g", "A"),
+	}
+	lines := shopping.Combine(sources, []shopping.Extra{{Name: "WC-Papier", Amount: "2 Pack"}}, []string{"Salz"})
+	buys := make([]bool, len(lines))
+	for i, l := range lines {
+		buys[i] = !l.Staple
+	}
+	got, err := shopping.Version(lines, buys)
+	if err != nil || got != "994c0fbaeba70bf3d53eef77a22640f1" {
 		t.Fatalf("version = %q, %v", got, err)
 	}
 	if got, err := shopping.Version(nil, nil); err != nil || got != "4f53cda18c2baa0c0354bb5f9a3ecbe5" {

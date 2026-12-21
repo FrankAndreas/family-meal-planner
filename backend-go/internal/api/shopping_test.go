@@ -870,3 +870,30 @@ func TestSendToAListThatIsGone(t *testing.T) {
 	w.Bring.BeforeAdd = func(bring.Session, string, []bring.Item) error { return &bring.Failed{Code: bring.ListGone} }
 	w.WantError(sendList(w, w.Admin, list), 502, "bring_list_gone")
 }
+
+// Only the unique index on shopping_lists.singleton means "a list exists": a foreign key failure and another unique
+// failure are real errors.
+func TestOnlyTheSingletonIndexIsTakenForAListThatExists(t *testing.T) {
+	w := newWorld(t)
+	p := plannedWeek(t, w)
+	listID, entryID := listAndEntry(t, w, p)
+	cases := map[string]struct {
+		query string
+		args  []any
+		want  bool
+	}{
+		"second list":        {`INSERT INTO shopping_lists (week_start, singleton, created_at, updated_at) VALUES ('2026-11-07', 1, '2026-10-30 12:00:00.000000', '2026-10-30 12:00:00.000000')`, nil, true},
+		"foreign key":        {`INSERT INTO shopping_meals (list_id, entry_id) VALUES (?, 999999)`, []any{listID}, false},
+		"other unique, meal": {`INSERT INTO shopping_meals (list_id, entry_id) VALUES (?, ?)`, []any{listID, entryID}, false},
+		"other unique, id":   {`INSERT INTO shopping_extras (id, list_id, name, amount, position) VALUES (1, ?, 'A', '', 0), (1, ?, 'B', '', 0)`, []any{listID, listID}, false},
+	}
+	for name, c := range cases {
+		_, err := w.DB.Exec(c.query, c.args...)
+		if err == nil {
+			t.Fatalf("%s: no error", name)
+		}
+		if got := api.IsSingletonConflict(err); got != c.want {
+			t.Errorf("%s: %v counted as %v", name, err, got)
+		}
+	}
+}

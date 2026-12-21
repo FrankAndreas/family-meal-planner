@@ -37,7 +37,20 @@ func (h *HTTP) client() *http.Client {
 	if h.Client != nil {
 		return h.Client
 	}
-	return &http.Client{Timeout: Timeout}
+	// A redirect is not followed: it would send the password or the refresh token again, maybe to another host (Python's
+	// urllib doesn't resend a body on a 307 or 308)
+	return &http.Client{Timeout: Timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+// reason is what an error says without the URL a *url.Error carries (it holds the user's and the list's uuid).
+func reason(err error) string {
+	for {
+		var u *url.Error
+		if !errors.As(err, &u) {
+			return err.Error()
+		}
+		err = u.Err
+	}
 }
 
 func (h *HTTP) log() *slog.Logger {
@@ -99,11 +112,11 @@ func (h *HTTP) call(ctx context.Context, method, path string, session *Session, 
 	resp, err := h.client().Do(req)
 	if err != nil {
 		// The text of a transport error names the URL, never the form
-		h.log().Warn("Bring! unreachable", "error", err.Error())
-		return nil, &Failed{Code: Other, Reason: err.Error()}
+		h.log().Warn("Bring! unreachable", "error", reason(err))
+		return nil, &Failed{Code: Other, Reason: reason(err)}
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		if session == nil && (resp.StatusCode == 400 || resp.StatusCode == 401) {
 			return nil, &Failed{Code: LoginFailed, Reason: "HTTP " + strconv.Itoa(resp.StatusCode)}
 		}
@@ -113,8 +126,8 @@ func (h *HTTP) call(ctx context.Context, method, path string, session *Session, 
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer))
 	if err != nil {
-		h.log().Warn("Bring! unreachable", "error", err.Error())
-		return nil, &Failed{Code: Other, Reason: err.Error()}
+		h.log().Warn("Bring! unreachable", "error", reason(err))
+		return nil, &Failed{Code: Other, Reason: reason(err)}
 	}
 	return raw, nil
 }

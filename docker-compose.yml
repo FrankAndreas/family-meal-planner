@@ -10,8 +10,7 @@
 
 services:
   backend:
-    # Go. A NAS compose.yaml may still name .../backend-go:latest: the same image (README_DOCKER.md, "The backend image
-    # is Go")
+    # Go (README_DOCKER.md, "The backend image is Go")
     image: ghcr.io/frankandreas/family-meal-planner/backend:latest
     build: ./backend
     container_name: meals-backend

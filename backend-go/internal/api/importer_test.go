@@ -815,3 +815,25 @@ func TestPageDraftsAreStoredAsPythonWritesThem(t *testing.T) {
 		t.Fatalf("\n got %s\nwant %s", got, want)
 	}
 }
+
+// A recipe saved from a draft without an original has JSON null stored (as SQLAlchemy writes None) and answers null,
+// not an empty original.
+func TestRecipeSavedWithoutAnOriginalAnswersNull(t *testing.T) {
+	w, rec := importWorld(t)
+	bilingual(t, rec, strings.Replace(englishRecipe, `"language": "en"`, `"language": "de"`, 1))
+	got := finished(w, w.Admin, paste(w, "Brownies"))
+	draft := draftOf(got)
+	body := saveBody(draft, baseKeys...)
+	body["inbox_item_id"] = idOf(got)
+	saved := w.JSON(w.Do(http.MethodPost, "/api/recipes", body, w.Admin))
+	if original, has := saved["original"]; !has || original != nil {
+		t.Fatalf("original = %v (%v)", original, has)
+	}
+	var text string
+	if err := w.DB.QueryRow(`SELECT original FROM recipes WHERE id = ?`, saved["id"]).Scan(&text); err != nil || text != "null" {
+		t.Fatalf("stored %q: %v", text, err)
+	}
+	if again := w.JSON(w.Get(idPath(saved, ""), w.Admin)); again["original"] != nil {
+		t.Fatalf("original = %v", again["original"])
+	}
+}

@@ -30,5 +30,3 @@ tests/test_migrations.py::test_categories_backfill_survives_null_tags  Go does n
 # The frontend's openapi.json is compared with Go's by scripts/compare-api-types.sh (components, and routes with --full), not by a Go test
 tests/test_openapi_snapshot.py::test_the_frontends_api_snapshot_is_up_to_date  checked by scripts/compare-api-types.sh, which reads the Go binary's `openapi`
 
-# GAP: Go checks that the failure is the one-list UNIQUE (shopping.go, ErrConstraintUnique) but no Go test makes another failure (a meal deleted meanwhile) happen; TestTwoParentsStartAtOnce covers the race itself
-tests/test_shopping_api.py::test_start_only_takes_the_one_list_conflict  no Go test of a failure other than the one-list UNIQUE (see the report)

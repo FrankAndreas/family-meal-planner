@@ -26,9 +26,12 @@ import (
 
 const dateLayout = "2006-01-02"
 
+// A date input is checked by format:"date" (a real day) and by the `pattern` of these tags: Python's date.fromisoformat takes
+// the years 1 to 9999 only, Go's parser year 0 too. Every date input carries both (TestEveryDateInputHasTheYearCheck).
+
 // EntryIn is schemas.EntryIn: a recipe or a note in a slot of a day. Its note is checked by validate (stripped first).
 type EntryIn struct {
-	Date     string   `json:"date" format:"date"`
+	Date     string   `json:"date" format:"date" pattern:"^(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2}$"`
 	Slot     string   `json:"slot" enum:"breakfast,snack,lunch,dinner"`
 	RecipeID *int64   `json:"recipe_id,omitempty" nullable:"true"`
 	Note     *string  `json:"note,omitempty" nullable:"true"`
@@ -37,7 +40,7 @@ type EntryIn struct {
 
 // EntryPatch is schemas.EntryPatch: what is sent changes, null (or leaving a key out) leaves it.
 type EntryPatch struct {
-	Date     *string  `json:"date,omitempty" nullable:"true" format:"date"`
+	Date     *string  `json:"date,omitempty" nullable:"true" format:"date" pattern:"^(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2}$"`
 	Slot     *string  `json:"slot,omitempty" nullable:"true" enum:"breakfast,snack,lunch,dinner"`
 	Position *int64   `json:"position,omitempty" nullable:"true" minimum:"0"`
 	People   *float64 `json:"people,omitempty" nullable:"true" minimum:"0.5" maximum:"100"`
@@ -74,7 +77,7 @@ type WeekOut struct {
 
 // CloseIn is schemas.CloseIn.
 type CloseIn struct {
-	Start string `json:"start" format:"date"`
+	Start string `json:"start" format:"date" pattern:"^(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2}$"`
 }
 
 // PlannedOut is schemas.PlannedOut.
@@ -245,7 +248,7 @@ func (s *server) registerPlan() {
 	loggedIn(s, huma.Operation{
 		OperationID: "read_week", Method: http.MethodGet, Path: "/api/plan", Tags: tags, Summary: "Read Week",
 	}, func(ctx context.Context, in *struct {
-		Start string `query:"start" format:"date"`
+		Start string `query:"start" format:"date" pattern:"^(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2}$"`
 	}) (*struct{ Body WeekOut }, error) {
 		tx := q.New(s.DB)
 		set, err := settings.Get(ctx, tx)
@@ -429,7 +432,7 @@ func (s *server) registerPlan() {
 		OperationID: "history", Method: http.MethodGet, Path: "/api/plan/history", Tags: tags, Summary: "History",
 		Description: "Past weeks with entries, newest first, all before the week of `before` (default: this week).",
 	}, func(ctx context.Context, in *struct {
-		Before string `query:"before" format:"date"`
+		Before string `query:"before" format:"date" pattern:"^(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2}$"`
 		Weeks  int    `query:"weeks" default:"8" minimum:"1" maximum:"52"`
 	}) (*struct{ Body []WeekOut }, error) {
 		tx := q.New(s.DB)

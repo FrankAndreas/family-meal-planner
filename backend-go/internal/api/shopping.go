@@ -65,7 +65,7 @@ type BringListIn struct {
 
 // ShoppingStartIn is schemas.ShoppingStartIn.
 type ShoppingStartIn struct {
-	WeekStart string `json:"week_start" format:"date"`
+	WeekStart string `json:"week_start" format:"date" pattern:"^(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2}$"`
 	Replace   bool   `json:"replace,omitempty" default:"false"`
 }
 

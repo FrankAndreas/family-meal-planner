@@ -196,10 +196,14 @@ Found by `scripts/contract-check.sh` (the proof); the first group was in the lis
 - Go answers `HEAD` for photos (`Allow: GET, HEAD`); Python 405. Python adds `Content-Type: application/json` to 204 answers.
 - Python's 500 for a recipe id beyond 64 bits and for a week past year 9999 do not exist in Go (422, and a five-digit year).
 - `ai_limit` counts its minutes from the backend's own clock and can differ by one.
+- Dates are accepted only as `YYYY-MM-DD` with years 0001 to 9999; pydantic also took timestamps and digit strings.
+  Date inputs carry a `pattern` in the OpenAPI document (Python's has none; the generated types ignore it).
 
 **Photos and mails**
 - **Photo bytes:** libvips encodes JPEGs differently from Pillow. The format, size limits and quality setting are
   the same, but the files are not byte-identical.
+- CMYK JPEG photos are converted with libvips' CMYK profile, so colours differ from Pillow's naive conversion (closer
+  to how browsers show them; phones never send CMYK).
 - BMP and TIFF photos are refused in Go (`400 photo_unreadable`); Python accepts them.
 - A mail the app builds (a scan) differs in its headers, line breaks and an empty text part (Python: one newline).
 

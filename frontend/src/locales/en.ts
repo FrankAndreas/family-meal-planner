@@ -427,6 +427,7 @@ const en: typeof de = {
         draft_not_ready: 'The draft isn’t ready yet.',
         no_access: 'You have no access to the meal planner. A parent can give it in the family hub.',
         hub_unavailable: 'The family hub can’t be reached right now. Try again in a moment.',
+        busy: 'The server is busy with other pictures. Try again in a moment.',
         csrf: 'This change didn’t come from the meal planner itself. Reload the page.',
         still_in_hub: 'Remove the person’s access in the family hub first.',
     },

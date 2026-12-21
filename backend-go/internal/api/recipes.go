@@ -996,10 +996,16 @@ func (s *server) setPhoto(ctx context.Context, id int64, name string) (old strin
 }
 
 // replacePhoto stores the picture, makes it the recipe's photo and removes the old one. The picture is decoded and
-// written before the transaction, never inside it.
+// written before the transaction, never inside it. ctx is the request's: a client that hangs up leaves the queue for the
+// picture slot and lets go of its upload; only the writes after the picture is made finish without it.
 func (s *server) replacePhoto(ctx context.Context, id, me int64, data []byte) (*recipeOutput, error) {
 	folder := photos.In(s.Settings.DataDir)
+	leave, err := photos.Enter()
+	if err != nil {
+		return nil, apierr.New(http.StatusServiceUnavailable, "busy", nil)
+	}
 	name, err := folder.Store(ctx, data)
+	leave()
 	if errors.Is(err, photos.ErrUnreadable) {
 		return nil, apierr.New(http.StatusBadRequest, "photo_unreadable", nil)
 	}
@@ -1008,6 +1014,8 @@ func (s *server) replacePhoto(ctx context.Context, id, me int64, data []byte) (*
 	}
 	// The picture's memory goes back soon, whatever happens next
 	memtrim.Soon()
+	// A write finishes when the client hangs up
+	ctx = context.WithoutCancel(ctx)
 	old, err := s.setPhoto(ctx, id, name)
 	if err != nil {
 		// No row, no file: nothing could ever serve or remove it
@@ -1030,7 +1038,6 @@ func (s *server) registerPhotos(tags []string) {
 			return nil, err
 		}
 		me := auth.FromContext(ctx).ID
-		ctx = context.WithoutCancel(ctx)
 		if _, err := recipes.Get(ctx, q.New(s.DB), in.RecipeID, false); err != nil {
 			return nil, apierr.Answer(err)
 		}
@@ -1060,7 +1067,6 @@ func (s *server) registerPhotos(tags []string) {
 			return nil, err
 		}
 		me := auth.FromContext(ctx).ID
-		ctx = context.WithoutCancel(ctx)
 		if _, err := recipes.Get(ctx, q.New(s.DB), in.RecipeID, false); err != nil {
 			return nil, apierr.Answer(err)
 		}

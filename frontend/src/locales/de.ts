@@ -426,6 +426,7 @@ const de = {
         draft_not_ready: 'Der Entwurf ist noch nicht bereit.',
         no_access: 'Du hast keinen Zugang zum Menüplaner. Ein Elternteil kann ihn im Familien-Hub geben.',
         hub_unavailable: 'Der Familien-Hub ist gerade nicht erreichbar. Versuche es gleich nochmals.',
+        busy: 'Der Server verarbeitet gerade andere Bilder. Versuche es gleich nochmals.',
         csrf: 'Diese Änderung kam nicht vom Menüplaner selbst. Lade die Seite neu.',
         still_in_hub: 'Entferne zuerst den Zugang der Person im Familien-Hub.',
     },

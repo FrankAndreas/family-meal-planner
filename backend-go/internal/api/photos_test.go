@@ -423,3 +423,15 @@ func TestPhotoCaching(t *testing.T) {
 		w.WantStatus(again, http.StatusNotModified)
 	}
 }
+
+// More uploads in the queue for the picture slot than it takes are answered 503 busy, and nothing is stored.
+func TestUploadsBeyondTheQueueAreAnswered503(t *testing.T) {
+	w := apitest.New(t)
+	recipe := createRecipe(t, w, w.Admin, defaultTitle)
+	defer photos.LimitQueue(0)()
+	res := upload(w, w.Admin, recipe, apitest.JPEG(400, 300, 0, false), "a.jpg", jpegType)
+	w.WantError(res, 503, "busy")
+	if got := entries(t, photosDir(w)); len(got) != 0 {
+		t.Fatalf("files = %v", got)
+	}
+}

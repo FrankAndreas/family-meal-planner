@@ -273,5 +273,5 @@ not `meal-planner`):
 
 Then run `scripts/deploy-nas.sh` from the laptop (never `docker compose up`). The script backs up through the Go backend
 that is still running, switches, and rolls back by itself if the old one isn't healthy within 5 minutes. The backup
-from just before the switch is in `db-backups/`. Disable the scheduled task meanwhile, or it installs the newest image
-again the next night.
+from just before the switch is in `db-backups/`. Disable the scheduled task meanwhile and enable it again
+once the backend is healthy.

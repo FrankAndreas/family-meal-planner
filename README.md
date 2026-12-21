@@ -71,7 +71,7 @@ implementation plans in [`docs/superpowers/plans/`](docs/superpowers/plans/), an
 The backend is Go (`backend/`) and runs in a Docker container: nothing to install but Docker and Node.
 
 ```bash
-scripts/dev-backend.sh                      # API on :8000, database in backend/data; logins from a family hub on :8086
+scripts/dev-backend.sh                      # API on :8000, database in backend/data; logins from a family hub on :8086 (its scripts/dev-backend.sh --port 8086)
 cd frontend && npm install && npm run dev   # app on :5173, /api forwarded to :8000
 git config core.hooksPath .githooks         # pre-commit: frontend type-check and lint when frontend files change
 ```

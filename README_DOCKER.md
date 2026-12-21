@@ -253,7 +253,8 @@ The Go backend is the same API as the Python one, in a second image
 (`ghcr.io/frankandreas/family-meal-planner/backend-go`). Python and Go share the database and the data folder, and
 nothing is converted, so switching in either direction is a change of the image line and a run of the update script.
 The Go backend is reachable only after its image is published (a merge into `main` whose pipeline is green); until
-then the NAS has nothing to pull. Everything below is done by Andreas on the NAS and from the laptop.
+then the NAS has nothing to pull. Everything below is done by Andreas on the NAS and from the laptop. **Disable the
+scheduled task first** (Control Panel, Task Scheduler) and enable it again at the end.
 
 1. Merge, and wait until the pipeline on `main` is green and the image is published.
 2. Make the package `backend-go` public (GitHub, Packages, Package settings), like the other images; or log in to
@@ -268,7 +269,10 @@ then the NAS has nothing to pull. Everything below is done by Andreas on the NAS
    - under `environment`: `- GOMEMLIMIT=64MiB` (Go's soft memory limit; Python ignores it)
 4. From the laptop, run `scripts/deploy-nas.sh`. It uploads the update script and runs it on the NAS: it backs up the
    database, keeps the Python image as `backend-go:previous`, starts the Go backend and waits until it is healthy.
-   If it isn't, the script puts the Python image and the database from before back by itself.
+   If it isn't, the script puts the Python image and the database from before back by itself and ends with
+   "rolled back to the previous version, which is healthy". Then put the Python image line back before going on (see
+   the way back), or the scheduled task tries Go again every night (a short outage, a failure mail and another
+   `undone-*` copy in `db-backups/` each time). Otherwise enable the scheduled task again and go through the checklist.
 
 Always the update script, never `docker compose up`: the script keeps the old image, takes the backup and can undo
 the switch; `docker compose up` does none of it.
@@ -280,7 +284,7 @@ Checklist after the switch:
 - plan a week
 - send the shopping list to Bring
 - `sudo docker stats --no-stream meals-backend`: the memory stays small (the limit is soft, 64 MiB)
-- next morning, read `logs/update.log`: the night's run said "Up to date"
+- next morning, `sudo cat /volume1/docker/meals/logs/update.log` (`logs/` is for root only): the night's run said "Up to date" and there is no "FAILED"
 
 The way back: in `compose.yaml` put the old image line back
 (`image: ghcr.io/frankandreas/family-meal-planner/backend:latest`) and run `scripts/deploy-nas.sh` again (always the

@@ -67,8 +67,8 @@ jobs:
           context: backend-go
           tags: meal-planner-backend-go:nas-update
           load: true
-          cache-from: type=gha,scope=backend-go-image
-          cache-to: type=gha,mode=max,scope=backend-go-image
+          # Reads what the build on main left (ci-cd.yml); a pull request writes no cache of its own
+          cache-from: type=gha,scope=backend-go
       - run: scripts/test-nas-update.sh
         env:
           PART: ${{ matrix.part }}

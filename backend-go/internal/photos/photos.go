@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 
 	"github.com/frankandreas/family-hub/go/pictures"
 )
@@ -41,6 +42,38 @@ var ErrUnreadable = pictures.ErrUnreadable
 
 // formats are what an upload may be. (Pillow also read BMP, TIFF and more: phones and browsers send these.)
 var formats = []pictures.Format{pictures.JPEG, pictures.PNG, pictures.WebP, pictures.GIF, pictures.HEIC}
+
+// ErrBusy is more uploads waiting for the picture slot than are taken: the answer is 503 busy. (Python queued them all,
+// each holding its upload, up to 25 MiB.)
+var ErrBusy = errors.New("busy")
+
+// maxWaiting is how many uploads wait for the one picture slot besides the one in it.
+const maxWaiting = 3
+
+var (
+	// queued are the uploads in the queue: the one in the slot and those waiting.
+	queued atomic.Int64
+	// queueLimit is what queued may be: the one in the slot and maxWaiting.
+	queueLimit atomic.Int64
+)
+
+func init() { queueLimit.Store(maxWaiting + 1) }
+
+// Enter takes a place in the queue for the picture slot, for an upload that holds its data meanwhile; ErrBusy when
+// maxWaiting wait already. leave gives the place back (also when the upload is cancelled while it waits).
+func Enter() (leave func(), err error) {
+	if queued.Add(1) > queueLimit.Load() {
+		queued.Add(-1)
+		return nil, ErrBusy
+	}
+	return func() { queued.Add(-1) }, nil
+}
+
+// LimitQueue makes the queue take n uploads, the one in the slot included (for tests); undo restores it.
+func LimitQueue(n int64) (undo func()) {
+	before := queueLimit.Swap(n)
+	return func() { queueLimit.Store(before) }
+}
 
 var name = regexp.MustCompile(`^[0-9a-f]{32}\.jpg$`)
 

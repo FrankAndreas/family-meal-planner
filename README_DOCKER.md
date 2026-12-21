@@ -226,7 +226,6 @@ night installs the same version again. Then, in the app folder:
 ```bash
 cd /volume1/docker/meals
 # 1. Point latest at the previous images (frontend only if it was updated; see logs/update.log).
-#    If compose.yaml names .../backend-go (see "The backend image is Go"), use that name.
 sudo docker tag ghcr.io/frankandreas/family-meal-planner/backend:previous ghcr.io/frankandreas/family-meal-planner/backend:latest
 sudo docker tag ghcr.io/frankandreas/family-meal-planner/frontend:previous ghcr.io/frankandreas/family-meal-planner/frontend:latest
 
@@ -249,16 +248,12 @@ Re-enable the task once a fixed version is published.
 
 ### The backend image is Go
 
-The backend is written in Go since December 2026. `ghcr.io/frankandreas/family-meal-planner/backend` and `…/backend-go`
-are **the same image**: CI builds `backend/Dockerfile` once and publishes it under both names (`latest` and `sha-…`).
-The NAS may keep naming `backend-go:latest` in its `compose.yaml` for now; nothing needs to change there. The
+The backend is written in Go since December 2026: `ghcr.io/frankandreas/family-meal-planner/backend` (`latest` and
+`sha-…`). The name `…/backend-go`, which the Go backend had next to the Python one, is no longer published: a
+`compose.yaml` that still names it gets no updates; put `…/backend:latest` there and run `scripts/deploy-nas.sh`. The
 healthcheck line is `test: [ "CMD", "meal-planner", "healthcheck" ]` (the compose file in the repository has it; the
 line for both backends below works too), and `GOMEMLIMIT=64MiB` sits in the `environment` list. It needs about 12 MB at
 rest; Python needed about 100 MB.
-
-Later, to name the image `backend` again: put `image: ghcr.io/frankandreas/family-meal-planner/backend:latest` in the
-`backend` part of `compose.yaml` and run `scripts/deploy-nas.sh` (always the update script, never `docker compose up`:
-compose doesn't pull and would start the image it already has). After that, CI stops publishing `backend-go`.
 
 **The way back to Python** is still open, because nothing was converted: Go and Python use the same database file and
 the same `data/` folder. The last Python image is `ghcr.io/frankandreas/family-meal-planner/backend:sha-dd73ac0`. Put it

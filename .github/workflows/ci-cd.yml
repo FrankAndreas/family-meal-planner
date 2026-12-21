@@ -23,13 +23,8 @@ jobs:
       matrix:
         include:
           # Registry paths must be lowercase; change these if the repository moves
-          # One build, two names: the second is the one the Go backend had next to the Python one, and the NAS's
-          # compose.yaml may still name it. Dropped once no compose file does (README_DOCKER.md, "The backend image
-          # is Go")
           - component: backend
-            image: |
-              ghcr.io/frankandreas/family-meal-planner/backend
-              ghcr.io/frankandreas/family-meal-planner/backend-go
+            image: ghcr.io/frankandreas/family-meal-planner/backend
           - component: frontend
             image: ghcr.io/frankandreas/family-meal-planner/frontend
     steps:

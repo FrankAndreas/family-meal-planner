@@ -87,6 +87,9 @@ func Add(ctx context.Context, conn *sql.DB, files Folder, user *people.User, ite
 	if err != nil {
 		return 0, false, err
 	}
+	// Thumbnails an earlier item with this id left (a database restored, the folder not) are not this item's; the id is
+	// known only now, and files are never touched inside the transaction
+	files.RemoveThumbs(id)
 	if raw != nil {
 		if err := files.WriteRaw(id, raw); err != nil {
 			_ = db.InTx(ctx, conn, func(tx *q.Queries) error { return tx.DeleteInboxItem(ctx, id) })

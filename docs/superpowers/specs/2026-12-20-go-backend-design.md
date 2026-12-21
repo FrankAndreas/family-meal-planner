@@ -179,12 +179,36 @@ Then a security review and a whole-branch `migration-reviewer` run before the PR
 
 ## Deliberate differences (expected; the porters and the proof add to this list)
 
+Found by `scripts/contract-check.sh` (the proof); the first group was in the list before.
+
+**Requests and answers**
 - Strict types: Pydantic coerces `"5"`, `5.0` and `1` for a bool; Huma doesn't. Kept strict after the API types
   check shows the page never sends such values.
-- 422 details are worded differently and have no `input` field. The status and any `detail.code` are the same.
-- A database with another schema version, or a wrong `TZ`, refuses the start.
+- 422 details are worded differently and have no `input` field. The status and any `detail.code` are the same. For a
+  broken JSON or NaN the place is `['body']` in Go (Python: `['body', 1]`, `['body', 'servings']`).
+- Whole numbers print as `4` in Go, `4.0` in Python (servings, amounts, people, factor, rating_avg).
+- Login and the CSRF header are checked before the body is read: a request without them and with a broken body is 401 or
+  403 in Go, 422 in Python. A body that is not UTF-8 is 422 (Python 400).
+- An empty query value (`?people=`, `?size=`, `?start=`, `?before=`, `?slot=`) and `null` for an optional number or list
+  (`"steps": null`, a shopping extra's `"amount": null`) count as not given or empty in Go; Python answers 422.
+- A repeated query key: Go takes the first value, Python the last.
+- A trailing slash is 404 in Go (Python 307); an unknown photo name is `photo_not_found` (Python: `Not Found`).
+- Go answers `HEAD` for photos (`Allow: GET, HEAD`); Python 405. Python adds `Content-Type: application/json` to 204 answers.
+- Python's 500 for a recipe id beyond 64 bits and for a week past year 9999 do not exist in Go (422, and a five-digit year).
+- `ai_limit` counts its minutes from the backend's own clock and can differ by one.
+
+**Photos and mails**
 - **Photo bytes:** libvips encodes JPEGs differently from Pillow. The format, size limits and quality setting are
   the same, but the files are not byte-identical.
+- BMP and TIFF photos are refused in Go (`400 photo_unreadable`); Python accepts them.
+- A mail the app builds (a scan) differs in its headers, line breaks and an empty text part (Python: one newline).
+
+**Calls to other servers**
+- Same URLs, headers that matter and bodies' values. Go sends `Connection: close`, `Accept-Encoding: gzip`, UTF-8 in the
+  `User-Agent` and its own client name; the AI request bodies are written without `\u` escapes and in another key order.
+
+**Starting and logging**
+- A database with another schema version, or a wrong `TZ`, refuses the start.
 - No per-request access log.
 
 ## Left to the builder

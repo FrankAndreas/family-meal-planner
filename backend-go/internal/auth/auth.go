@@ -38,23 +38,12 @@ const (
 	// RenewHeader: the hub login is in its last week; the page sends the browser once through the hub, which renews
 	// it (api.ts).
 	RenewHeader = "X-Hub-Renew"
-
-	roleParent = "PARENT"
 )
 
 var safeMethods = map[string]bool{http.MethodGet: true, http.MethodHead: true, http.MethodOptions: true}
 
-// User is the person behind a request: their users row.
-type User struct{ q.User }
-
-// IsParent says whether the person is a parent.
-func (u User) IsParent() bool { return u.Role == roleParent }
-
-// MaySee is User.may_see: what belongs to someone (an inbox item, a mail address): parents see everything, a child
-// only their own.
-func (u User) MaySee(owner sql.NullInt64) bool {
-	return u.IsParent() || (owner.Valid && owner.Int64 == u.ID)
-}
+// User is the person behind a request: their users row (people.User, which the packages below the HTTP layer use).
+type User = people.User
 
 type forcedKey struct {
 	person int
@@ -161,7 +150,7 @@ func (a *Auth) Resolve(r *http.Request) (User, bool, error) {
 	if err != nil {
 		return User{}, false, err
 	}
-	return User{user}, renew, nil
+	return User{User: user}, renew, nil
 }
 
 func (a *Auth) active(ctx context.Context, hubID int) (q.User, bool, error) {

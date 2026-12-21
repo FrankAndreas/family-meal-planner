@@ -3,6 +3,7 @@ package inbox
 import (
 	"errors"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -63,14 +64,19 @@ func (f Folder) WriteThumb(id int64, index int, data []byte) error {
 
 // Remove deletes an item's mail and its thumbnails.
 func (f Folder) Remove(id int64) {
-	rm := func(path string) {
-		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return
-		}
+	if err := os.Remove(f.RawPath(id)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		slog.Warn("inbox: a mail is not removed", "id", id)
 	}
-	rm(f.RawPath(id))
+	f.RemoveThumbs(id)
+}
+
+// RemoveThumbs deletes the thumbnails of an id: the ones of an item that had it before, when a restored database took
+// the id back (the folder isn't restored with it), would show its pictures for the new item.
+func (f Folder) RemoveThumbs(id int64) {
 	matches, _ := filepath.Glob(filepath.Join(f.Dir, "thumbs", strconv.FormatInt(id, 10)+"-*.jpg"))
 	for _, m := range matches {
-		rm(m)
+		if err := os.Remove(m); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
 	}
 }

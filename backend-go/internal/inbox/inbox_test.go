@@ -290,3 +290,28 @@ func TestFilesAreNamedByIDAndRemovedWithTheItem(t *testing.T) {
 		}
 	}
 }
+
+// A restored database hands an id out again while the folder still has the thumbnails of the item that had it: the new item
+// starts without them, and another id's stay.
+func TestStaleThumbnailsOfAReusedIdAreRemoved(t *testing.T) {
+	w := newWorld(t)
+	if err := os.MkdirAll(filepath.Join(w.files.Dir, "thumbs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"1-0.jpg", "1-1.jpg", "10-0.jpg"} {
+		path := filepath.Join(w.files.Dir, "thumbs", name)
+		if err := os.WriteFile(path, []byte("stale"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	id, _ := w.add(w.parent, inbox.KindURL, nil)
+	if id != 1 {
+		t.Fatalf("id = %d", id)
+	}
+	for name, want := range map[string]bool{"1-0.jpg": false, "1-1.jpg": false, "10-0.jpg": true} {
+		_, err := os.Stat(filepath.Join(w.files.Dir, "thumbs", name))
+		if (err == nil) != want {
+			t.Errorf("%s exists = %v, want %v", name, err == nil, want)
+		}
+	}
+}

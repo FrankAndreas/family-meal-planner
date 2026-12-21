@@ -86,16 +86,34 @@ jobs:
   # Browser tests: Playwright starts the family hub (the logins, from the hub's image), the backend (fresh SQLite
   # database) and the frontend itself (e2e/)
   e2e:
-    name: Browser tests
+    name: Browser tests (${{ matrix.backend }})
     runs-on: ubuntu-latest
+    # The same tests against both backends
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [python, go]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
+        if: matrix.backend == 'python'
         with:
           python-version: '3.14'
           cache: 'pip'
-      - run: |
+      - if: matrix.backend == 'python'
+        run: |
           pip install -r backend/requirements.txt
+      # The Go backend is built here (cgo, against libvips), as its Dockerfile does
+      - uses: actions/setup-go@v7
+        if: matrix.backend == 'go'
+        with:
+          go-version-file: backend-go/go.mod
+          cache-dependency-path: backend-go/go.sum
+      - if: matrix.backend == 'go'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libvips-dev
+          cd backend-go && CGO_ENABLED=1 go build -o "$RUNNER_TEMP/meal-planner" ./cmd/meal-planner
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -113,11 +131,14 @@ jobs:
           cd ../e2e && npm ci
           npx playwright install --only-shell chromium
       - run: docker pull "${HUB_IMAGE:-ghcr.io/frankandreas/family-hub/backend:latest}"
-      - run: cd e2e && E2E_PYTHON=python npm test
+      - if: matrix.backend == 'python'
+        run: cd e2e && E2E_PYTHON=python npm test
+      - if: matrix.backend == 'go'
+        run: cd e2e && E2E_GO_BINARY="$RUNNER_TEMP/meal-planner" npm test
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.backend }}
           path: e2e/playwright-report
           retention-days: 7
 

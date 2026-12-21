@@ -32,11 +32,11 @@ func (Staple) Schema(huma.Registry) *huma.Schema {
 
 // SettingsPatch is schemas.SettingsPatch: what is sent changes, null (or leaving a key out) leaves it.
 type SettingsPatch struct {
-	FamilySize *int64 `json:"family_size,omitempty" minimum:"1" maximum:"20"`
+	FamilySize *int64 `json:"family_size,omitempty" nullable:"true" minimum:"1" maximum:"20"`
 	// Python weekday: 0 = Monday ... 6 = Sunday
-	WeekStart *int64 `json:"week_start,omitempty" minimum:"0" maximum:"6"`
+	WeekStart *int64 `json:"week_start,omitempty" nullable:"true" minimum:"0" maximum:"6"`
 	// What's always at home; blanks trimmed, the same word twice (any case) kept once
-	Staples *[]Staple `json:"staples,omitempty" maxItems:"50"`
+	Staples *[]Staple `json:"staples,omitempty" nullable:"true" maxItems:"50"`
 }
 
 func out(s settings.Settings) *struct{ Body SettingsOut } {

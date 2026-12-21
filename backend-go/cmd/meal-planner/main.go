@@ -1,5 +1,5 @@
 // Command meal-planner is the family meal planner's backend: serve (default; --port for another port than 8000),
-// healthcheck, backup <path|-> and restore <path|-> (a consistent copy of the database and back, for the update
+// healthcheck, openapi (the API's OpenAPI document), backup <path|-> and restore <path|-> (a consistent copy of the database and back, for the update
 // script).
 package main
 
@@ -40,12 +40,14 @@ func main() {
 		err = serve(ctx, args)
 	case "healthcheck":
 		err = healthcheck()
+	case "openapi":
+		err = openapi()
 	case "backup":
 		err = backup(args, os.Stdout)
 	case "restore":
 		err = restore(args, os.Stdin)
 	default:
-		err = fmt.Errorf("unknown command %q (serve, healthcheck, backup, restore)", cmd)
+		err = fmt.Errorf("unknown command %q (serve, healthcheck, openapi, backup, restore)", cmd)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "meal-planner:", err)
@@ -167,4 +169,14 @@ func healthcheck() error {
 		return fmt.Errorf("health answered %s", resp.Status)
 	}
 	return nil
+}
+
+// openapi prints the API's OpenAPI document, with every type of the API.
+func openapi() error {
+	doc, err := api.Document()
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Println(string(doc))
+	return err
 }

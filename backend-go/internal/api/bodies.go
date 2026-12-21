@@ -115,14 +115,9 @@ func keepKnown(registry huma.Registry, schema *huma.Schema, value json.RawMessag
 		// As long as the body: one allocation, not the doubling copies of a 9 MiB string
 		out := append(make([]byte, 0, len(value)+2), '{')
 		others, _ := schema.AdditionalProperties.(*huma.Schema)
-		// A strict type (api.strictTypes) keeps additionalProperties false: the validation refuses the other keys
-		keepAll := schema.AdditionalProperties == false
 		for _, member := range members {
 			property, ok := schema.Properties[member.Key]
 			switch {
-			case !ok && keepAll:
-				// A body that has no keys but its own (Pydantic's extra="forbid"): the validation refuses the others
-				property = nil
 			case !ok && others == nil:
 				continue
 			case !ok:

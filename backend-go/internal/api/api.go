@@ -21,6 +21,7 @@ import (
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/auth"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/bring"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/db/q"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/fetch"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/importer"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/swissmilk"
@@ -52,6 +53,9 @@ type Deps struct {
 	Now func() time.Time
 	// SwissmilkBudget is how long a Swissmilk search may take, recipe pages included (0: 15 s)
 	SwissmilkBudget time.Duration
+	// AfterOpenList is a test's look at what the start of a shopping list found as the open list (nil in the app): it may
+	// answer another, as a second parent starting a list at the same moment would see none.
+	AfterOpenList func(q.ShoppingList, bool) (q.ShoppingList, bool)
 }
 
 type server struct {
@@ -205,19 +209,12 @@ func (p *probeWriter) Header() http.Header         { return p.header }
 func (p *probeWriter) Write(b []byte) (int, error) { return p.body.Write(b) }
 func (p *probeWriter) WriteHeader(status int)      { p.status = status }
 
-// strictTypes are the request types that refuse unknown keys (a 422); the others ignore them, as pydantic's models
-// do unless they say otherwise. Later parts add theirs.
-var strictTypes = map[string]bool{}
-
 // allowUnknownProperties makes the request bodies take properties they don't know and ignore them
-// (Huma refuses them with "additionalProperties": false), except the strictTypes. Dropping the keyword, not setting
+// (Huma refuses them with "additionalProperties": false). Dropping the keyword, not setting
 // it to true, keeps "additionalProperties" out of the document's types. Called when every route is
 // registered.
 func allowUnknownProperties(r huma.Registry) {
-	for name, schema := range r.Map() {
-		if strictTypes[name] {
-			continue
-		}
+	for _, schema := range r.Map() {
 		if allowed, ok := schema.AdditionalProperties.(bool); ok && !allowed {
 			schema.AdditionalProperties = nil
 		}

@@ -326,10 +326,6 @@ func (in ShoppingSendIn) validate() error {
 	return bad.err()
 }
 
-// openHook lets a test see no open list where there is one, as a second parent starting a list at the same moment would
-// (test_two_parents_start_at_once). Nil in the app.
-var openHook func(q.ShoppingList, bool) (q.ShoppingList, bool)
-
 // openList is _open: the open list, if there is one.
 func openList(ctx context.Context, tx *q.Queries) (q.ShoppingList, bool, error) {
 	list, err := tx.OpenShoppingList(ctx)
@@ -669,8 +665,8 @@ func (s *server) registerShopping() {
 			if err != nil {
 				return err
 			}
-			if openHook != nil {
-				open, found = openHook(open, found)
+			if s.AfterOpenList != nil {
+				open, found = s.AfterOpenList(open, found)
 			}
 			if found && open.WeekStart.Equal(day) {
 				return nil

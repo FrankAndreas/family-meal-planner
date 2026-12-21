@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -815,10 +816,16 @@ func TestSameChoiceTwiceBeforeCommit(t *testing.T) {
 
 // Both see no list and both start one: there is still only one.
 func TestTwoParentsStartAtOnce(t *testing.T) {
-	w := newWorld(t)
+	var hide atomic.Bool
+	w := newWorld(t, apitest.WithOpenListHook(func(list q.ShoppingList, found bool) (q.ShoppingList, bool) {
+		if hide.Load() {
+			return q.ShoppingList{}, false
+		}
+		return list, found
+	}))
 	plannedWeek(t, w)
 	startList(w, w.Admin, week0)
-	defer api.HideOpenList()()
+	hide.Store(true)
 	same := startList(w, w.Admin, week0)
 	w.WantStatus(same, 200)
 	w.WantError(startList(w, w.Admin, plusDays(week0, 7)), 409, "shopping_other_week")

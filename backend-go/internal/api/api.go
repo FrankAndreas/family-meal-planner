@@ -45,11 +45,15 @@ type Deps struct {
 	Importer *importer.Importer
 	// Now is the clock of the planner's rules (nil: the real one); tests fix it.
 	Now func() time.Time
+	// SwissmilkBudget is how long a Swissmilk search may take, recipe pages included (0: 15 s)
+	SwissmilkBudget time.Duration
 }
 
 type server struct {
 	Deps
 	api huma.API
+	// searches is when each person last searched Swissmilk
+	searches searchLimit
 }
 
 type healthOutput struct {
@@ -137,6 +141,10 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 	s.registerRecipes()
 	s.registerAI()
 	s.registerInbox()
+	s.registerPlan()
+	s.registerUseUp()
+	s.registerSuggestions()
+	s.registerSwissmilk()
 	allowUnknownProperties(s.api.OpenAPI().Components.Schemas)
 	return s, mux
 }

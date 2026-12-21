@@ -59,7 +59,6 @@ func headerText(p *part, name string) string {
 var (
 	workerAngle = regexp.MustCompile(`<([^<>\s]+@[^<>\s]+)>`)
 	workerBare  = regexp.MustCompile(`[^\s<>,"]+@[^\s<>,"]+`)
-	unfold      = regexp.MustCompile(`\r?\n[ \t]+`)
 )
 
 // rawFrom is the first From header as it came (not decoded), its folded lines joined.
@@ -72,12 +71,38 @@ func rawFrom(raw []byte) string {
 		head = head[:i]
 	}
 	head = replaceInvalid(head)
-	for _, field := range strings.Split(strings.NewReplacer("\r\n", "\n").Replace(unfold.ReplaceAllString(head, " ")), "\n") {
+	for _, field := range strings.Split(strings.NewReplacer("\r\n", "\n").Replace(unfold(head)), "\n") {
 		if len(field) >= 5 && strings.EqualFold(field[:5], "from:") {
 			return field[5:]
 		}
 	}
 	return ""
+}
+
+// unfold joins folded lines: a line break (with its CR) followed by blanks becomes one space. One pass, no regexp.
+func unfold(s string) string {
+	var sb strings.Builder
+	sb.Grow(len(s))
+	for i := 0; i < len(s); {
+		j := i
+		if s[j] == '\r' {
+			j++
+		}
+		if j < len(s) && s[j] == '\n' {
+			k := j + 1
+			for k < len(s) && (s[k] == ' ' || s[k] == '\t') {
+				k++
+			}
+			if k > j+1 {
+				sb.WriteByte(' ')
+				i = k
+				continue
+			}
+		}
+		sb.WriteByte(s[i])
+		i++
+	}
+	return sb.String()
 }
 
 func domainOf(address string) string {
@@ -363,13 +388,10 @@ func Read(raw []byte) Decoded {
 		text = htmlBody
 	}
 	links := []string{}
+	seen := map[string]bool{}
 	for _, l := range append(link.FindAllString(text, -1), htmlLinks...) {
-		l = strings.TrimRight(l, ".,;:!?")
-		found := false
-		for _, have := range links {
-			found = found || have == l
-		}
-		if !found {
+		if l = strings.TrimRight(l, ".,;:!?"); !seen[l] {
+			seen[l] = true
 			links = append(links, l)
 		}
 	}

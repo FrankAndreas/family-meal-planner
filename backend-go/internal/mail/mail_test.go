@@ -3,6 +3,7 @@ package mail_test
 // tests/test_mail.py and the mail half of tests/test_inbox_rules.py.
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -127,4 +128,63 @@ func TestHTMLOnlyMailIsReadAsText(t *testing.T) {
 	if got := mail.Read([]byte(raw)).Text; got != "Schön\nReis" {
 		t.Fatalf("%q", got)
 	}
+}
+
+// A hostile mail of the size the route accepts (25 MiB) is read in about a second: nothing in the reader is quadratic in
+// the input (folded header lines, parameter continuations).
+func hostile(t *testing.T, name string, raw []byte) {
+	t.Helper()
+	started := time.Now()
+	summary := mail.Summarize(raw)
+	mail.Read(raw)
+	took := time.Since(started)
+	t.Logf("%s: %d bytes in %v", name, len(raw), took)
+	if took > 10*time.Second {
+		t.Errorf("%s: %d bytes took %v", name, len(raw), took)
+	}
+	_ = summary
+}
+
+func TestAHostileFoldedTopLevelHeaderIsReadQuickly(t *testing.T) {
+	raw := "From: Papa <papa@example.ch>\nSubject: a\n" + strings.Repeat(" "+strings.Repeat("b", 62)+"\n", 400_000) + "\nText\n"
+	hostile(t, "folded top-level header", []byte(raw))
+	if got := mail.Summarize([]byte("Subject: a\n b\n  c\n\nx")).Subject; got != "a b  c" {
+		t.Errorf("a folded subject: %q", got)
+	}
+}
+
+func TestAHostileFoldedPartHeaderIsReadQuickly(t *testing.T) {
+	raw := "Subject: x\nContent-Type: multipart/mixed; boundary=B\n\n--B\nContent-Disposition: attachment;\n" +
+		strings.Repeat(" filename=a;"+strings.Repeat(" ", 40)+"\n", 500_000) + "\nbody\n--B--\n"
+	hostile(t, "folded part header", []byte(raw))
+}
+
+func TestHostileParameterContinuationsAreReadQuickly(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("Subject: x\nContent-Type: multipart/mixed; boundary=B\n\n--B\nContent-Disposition: attachment; ")
+	for n := range 1_000_000 {
+		b.WriteString("filename*" + strconv.Itoa(n) + "=a; ")
+	}
+	b.WriteString("\n\nbody\n--B--\n")
+	raw := []byte(b.String())
+	hostile(t, "parameter continuations", raw)
+	small := "Content-Type: multipart/mixed; boundary=B\n\n--B\nContent-Disposition: attachment; filename*0=\"foto \"; filename*1*=%C3%A4.png\n\nx\n--B--\n"
+	if got := mail.Summarize([]byte(small)).Attachments[0].Name; got != "foto \u00e4.png" {
+		t.Errorf("continued filename: %q", got)
+	}
+}
+
+func TestHostileManyPartsAndHeadersAreReadQuickly(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("Subject: x\nContent-Type: multipart/mixed; boundary=B\n\n")
+	for range 400_000 {
+		b.WriteString("--B\nContent-Disposition: attachment; filename=a.png\nX: y\n\nz\n")
+	}
+	b.WriteString("--B--\n")
+	hostile(t, "many parts", []byte(b.String()))
+	var links strings.Builder
+	for n := range 200_000 {
+		links.WriteString("https://a.example/" + strconv.Itoa(n) + " ")
+	}
+	hostile(t, "many links", []byte("Subject: x\n\n"+links.String()))
 }

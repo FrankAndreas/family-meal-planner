@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"mime"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -49,6 +50,14 @@ func (p *part) isMultipart() bool { return p.children != nil }
 func parse(raw []byte, depth int) *part {
 	p := &part{}
 	rest := raw
+	// Folded lines are collected and joined once: a header of many short lines costs no more than one long line
+	var folded []string
+	finish := func() {
+		if len(folded) > 0 {
+			p.headers[len(p.headers)-1].value += strings.Join(folded, "")
+			folded = folded[:0]
+		}
+	}
 	for len(rest) > 0 {
 		line, after := nextLine(rest)
 		trimmed := bytes.TrimRight(line, "\r\n")
@@ -57,8 +66,7 @@ func parse(raw []byte, depth int) *part {
 			break
 		}
 		if (trimmed[0] == ' ' || trimmed[0] == '\t') && len(p.headers) > 0 {
-			last := &p.headers[len(p.headers)-1]
-			last.value += string(trimmed)
+			folded = append(folded, string(trimmed))
 			rest = after
 			continue
 		}
@@ -67,9 +75,11 @@ func parse(raw []byte, depth int) *part {
 			// Not a header: the body starts here
 			break
 		}
+		finish()
 		p.headers = append(p.headers, header{string(trimmed[:colon]), strings.TrimLeft(string(trimmed[colon+1:]), " \t")})
 		rest = after
 	}
+	finish()
 	p.body = rest
 	p.kind, p.params = "text/plain", params{}
 	if v, ok := p.get("Content-Type"); ok {
@@ -143,7 +153,12 @@ func split(body []byte, boundary string, depth int) []*part {
 func parseParams(s string) (string, params) {
 	fields := splitQuoted(s, ';')
 	out := params{}
-	continued := map[string][]string{}
+	// pieces of a value split over parameters (name*0, name*1*, ...), by name and index
+	type piece struct {
+		value    string
+		extended bool
+	}
+	continued := map[string]map[int]piece{}
 	var order []string
 	for _, f := range fields[1:] {
 		k, v, ok := strings.Cut(f, "=")
@@ -151,36 +166,36 @@ func parseParams(s string) (string, params) {
 			continue
 		}
 		k, v = strings.ToLower(strings.TrimSpace(k)), unquote(strings.TrimSpace(v))
+		name, rest, star := strings.Cut(k, "*")
 		switch {
-		case strings.HasSuffix(k, "*") && !strings.Contains(strings.TrimSuffix(k, "*"), "*"):
-			name := strings.TrimSuffix(k, "*")
+		case !star:
+			out[k] = v
+		case rest == "":
 			out[name] = extended(v)
-		case strings.Contains(k, "*"):
-			name, _, _ := strings.Cut(k, "*")
-			if _, seen := continued[name]; !seen {
+		default:
+			index, isExtended := strings.CutSuffix(rest, "*")
+			n, err := strconv.Atoi(index)
+			if err != nil || n < 0 {
+				continue
+			}
+			if continued[name] == nil {
+				continued[name] = map[int]piece{}
 				order = append(order, name)
 			}
-			continued[name] = append(continued[name], k+"\x00"+v)
-		default:
-			out[k] = v
+			continued[name][n] = piece{v, isExtended}
 		}
 	}
 	for _, name := range order {
 		var sb strings.Builder
 		for n := 0; ; n++ {
-			found := false
-			for _, e := range continued[name] {
-				k, v, _ := strings.Cut(e, "\x00")
-				if k == name+"*"+itoa(n) {
-					sb.WriteString(v)
-					found = true
-				} else if k == name+"*"+itoa(n)+"*" {
-					sb.WriteString(extendedPart(v, n == 0))
-					found = true
-				}
-			}
+			p, found := continued[name][n]
 			if !found {
 				break
+			}
+			if p.extended {
+				sb.WriteString(extendedPart(p.value, n == 0))
+			} else {
+				sb.WriteString(p.value)
 			}
 		}
 		if _, set := out[name]; !set {
@@ -188,17 +203,6 @@ func parseParams(s string) (string, params) {
 		}
 	}
 	return strings.TrimSpace(fields[0]), out
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	var b []byte
-	for ; n > 0; n /= 10 {
-		b = append([]byte{byte('0' + n%10)}, b...)
-	}
-	return string(b)
 }
 
 // extended is an RFC 2231 value: charset'language'percent-encoded.

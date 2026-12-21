@@ -196,6 +196,8 @@ func (s *server) registerInbox() {
 			return nil, apierr.New(http.StatusUnauthorized, "inbound_wrong_secret", nil)
 		}
 		r := request(ctx)
+		// The mail is read whatever becomes of it (stored, refused, a duplicate): the memory it took goes back
+		defer memtrim.Soon()
 		if r.ContentLength > maxMailBytes {
 			return nil, apierr.New(http.StatusRequestEntityTooLarge, "inbound_too_big", nil)
 		}
@@ -263,7 +265,6 @@ func (s *server) registerInbox() {
 			_ = db.InTx(ctx, s.DB, func(tx *q.Queries) error { return tx.DeleteInboxItem(ctx, id) })
 			return nil, err
 		}
-		memtrim.Soon()
 		slog.Info("/inbound: mail stored in the inbox")
 		out.Body.Status, out.Body.ID = "stored", &id
 		return out, nil

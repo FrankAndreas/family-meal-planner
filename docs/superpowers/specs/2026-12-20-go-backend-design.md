@@ -193,11 +193,13 @@ Found by `scripts/contract-check.sh` (the proof); the first group was in the lis
   (`"steps": null`, a shopping extra's `"amount": null`) count as not given or empty in Go; Python answers 422.
 - A repeated query key: Go takes the first value, Python the last.
 - A trailing slash is 404 in Go (Python 307); an unknown photo name is `photo_not_found` (Python: `Not Found`).
-- Go answers `HEAD` for photos (`Allow: GET, HEAD`); Python 405. Python adds `Content-Type: application/json` to 204 answers.
+- HEAD is answered on every GET route in Go (`Allow: GET, HEAD`); Python 405. Python adds `Content-Type: application/json` to 204 answers.
 - Python's 500 for a recipe id beyond 64 bits and for a week past year 9999 do not exist in Go (422, and a five-digit year).
 - `ai_limit` counts its minutes from the backend's own clock and can differ by one.
 - Dates are accepted only as `YYYY-MM-DD` with years 0001 to 9999; pydantic also took timestamps and digit strings.
   Date inputs carry a `pattern` in the OpenAPI document (Python's has none; the generated types ignore it).
+- JSON bodies are limited to 1 MiB in Go, except recipe create and update (26 MiB); Python had no limit below nginx's
+  26m.
 - `?people=0x1p1` (a hex float) is 200 in Go and 422 in Python.
 - Ratings by people of the same name are tie-broken by user id.
 - `scripts/compare-api-types.sh --full` still shows route items (operation ids, the `receive_mail` docs, image content
@@ -210,7 +212,11 @@ Found by `scripts/contract-check.sh` (the proof); the first group was in the lis
   to how browsers show them; phones never send CMYK).
 - Malformed `From` headers, base64 with `=` mid-stream, a first header line that starts with whitespace and RFC 2231
   parameters with duplicate or gapped indexes are read differently.
-- BMP and TIFF photos are refused in Go (`400 photo_unreadable`); Python accepts them.
+- BMP and TIFF photos are refused in Go (`400 photo_unreadable`); Python accepts them. A scanner that sends TIFF by mail
+  would no longer reach the AI: the picture can't be read, so the recipe is read without it.
+- Photo uploads beyond 3 waiting for the picture slot are answered `503 busy` (Python queued them all, each holding up to
+  25 MiB).
+- Streamed answers (attachments, thumbnails, raw mail, Swissmilk photos) carry no `X-Hub-Renew`.
 - A mail the app builds (a scan) differs in its headers, line breaks and an empty text part (Python: one newline).
 
 **Calls to other servers**
@@ -235,6 +241,9 @@ Found by `scripts/contract-check.sh` (the proof); the first group was in the lis
 - A database with another schema version, or a wrong `TZ`, refuses the start.
 - No per-request access log.
 - The hub's environment values are trimmed.
+- A blank `DATABASE_URL` means the default.
+- Environment values are read once at start.
+- `AI_CALLS_PER_HOUR` takes ASCII digits only.
 
 ## Left to the builder
 

@@ -17,6 +17,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/ai"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/apierr"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/auth"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/categories"
@@ -791,7 +792,103 @@ func (s *server) registerRecipes() {
 		return s.answer(ctx, in.RecipeID, me)
 	})
 
+	parentOnly(s, huma.Operation{
+		OperationID: "translate_recipe", Method: http.MethodPost, Path: "/api/recipes/{recipe_id}/translate", Tags: tags,
+		Summary:     "Translate Recipe",
+		Description: "The recipe in the family's language (DEFAULT_LANGUAGE), by the AI; amounts and units stay, the text before is kept as the original.",
+	}, func(ctx context.Context, in *recipePath) (*recipeOutput, error) {
+		me := auth.FromContext(ctx).ID
+		// A write finishes when the client hangs up
+		ctx = context.WithoutCancel(ctx)
+		tx := q.New(s.DB)
+		r, err := recipes.Get(ctx, tx, in.RecipeID, false)
+		if err != nil {
+			return nil, apierr.Answer(err)
+		}
+		target := s.Settings.DefaultLanguage
+		if r.Language.Valid && r.Language.String == target {
+			return nil, apierr.New(http.StatusBadRequest, "already_translated", nil)
+		}
+		rows, err := tx.IngredientsOfRecipe(ctx, r.ID)
+		if err != nil {
+			return nil, err
+		}
+		text := ai.Text{Title: r.Title, Steps: r.Steps.V, Notes: r.Notes, Tags: r.Tags.V}
+		for _, i := range rows {
+			text.Ingredients = append(text.Ingredients, ai.NameNote{Name: i.Name, Note: i.Note})
+		}
+		call, err := s.takeCall(ctx, "translate", nil, &r.ID)
+		if err != nil {
+			return nil, err
+		}
+		translated, err := s.AI.Translate(ctx, text, target)
+		if errors.Is(err, ai.ErrFailed) {
+			return nil, apierr.New(http.StatusBadGateway, "ai_failed", nil)
+		} else if err != nil {
+			return nil, err
+		}
+		err = db.InTx(ctx, s.DB, func(tx *q.Queries) error {
+			if err := ai.SetTokens(ctx, tx, call, translated.Tokens); err != nil {
+				return err
+			}
+			// Read again: what was changed while the AI was thinking is what is translated over
+			r, err := recipes.Get(ctx, tx, in.RecipeID, true)
+			if err != nil {
+				return apierr.Answer(err)
+			}
+			rows, err := tx.IngredientsOfRecipe(ctx, r.ID)
+			if err != nil {
+				return err
+			}
+			// A second translation (after edits) keeps the very first original
+			original := r.Original
+			if !original.Valid || original.String == "null" {
+				text, err := stored.Dumps(struct {
+					ai.Text
+					Language *string `json:"language"`
+				}{text, nullString(r.Language)})
+				if err != nil {
+					return err
+				}
+				original = sql.NullString{String: text, Valid: true}
+			}
+			// In the spelling the family already uses for a tag ("vegi" becomes "Vegi")
+			tagList, err := recipes.NormalizeTags(ctx, tx, translated.Text.Tags, r.ID)
+			if err != nil {
+				return err
+			}
+			err = tx.SetRecipeTranslation(ctx, q.SetRecipeTranslationParams{
+				Title: translated.Text.Title, Steps: stored.StringList{V: translated.Text.Steps}, Notes: translated.Text.Notes,
+				Language: sql.NullString{String: target, Valid: true}, Tags: stored.StringList{V: tagList},
+				Original: original, UpdatedAt: stored.Time{Time: s.Now()}, ID: r.ID,
+			})
+			if err != nil {
+				return err
+			}
+			for i, ingredient := range rows[:min(len(rows), len(translated.Text.Ingredients))] {
+				err := tx.SetIngredientText(ctx, q.SetIngredientTextParams{
+					Name: translated.Text.Ingredients[i].Name, Note: translated.Text.Ingredients[i].Note, ID: ingredient.ID,
+				})
+				if err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		return s.answer(ctx, in.RecipeID, me)
+	})
+
 	s.registerPhotos(tags)
+}
+
+func nullString(v sql.NullString) *string {
+	if !v.Valid {
+		return nil
+	}
+	return &v.String
 }
 
 func toAny(list []string) []any {

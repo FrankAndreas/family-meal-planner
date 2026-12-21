@@ -551,6 +551,43 @@ func (q *Queries) RecipeByID(ctx context.Context, id int64) (Recipe, error) {
 	return i, err
 }
 
+const setIngredientText = `-- name: SetIngredientText :exec
+UPDATE recipe_ingredients SET name = ?, note = ? WHERE id = ?
+`
+
+type SetIngredientTextParams struct {
+	Name string
+	Note string
+	ID   int64
+}
+
+func (q *Queries) SetIngredientText(ctx context.Context, arg SetIngredientTextParams) error {
+	_, err := q.db.ExecContext(ctx, setIngredientText, arg.Name, arg.Note, arg.ID)
+	return err
+}
+
+const setRecipeCategorized = `-- name: SetRecipeCategorized :exec
+UPDATE recipes SET categories = ?, ai_categorized_at = ?, updated_at = ? WHERE id = ?
+`
+
+type SetRecipeCategorizedParams struct {
+	Categories      stored.AnyList
+	AiCategorizedAt stored.NullTime
+	UpdatedAt       stored.Time
+	ID              int64
+}
+
+// categorize: the AI was asked about the recipe and found categories.
+func (q *Queries) SetRecipeCategorized(ctx context.Context, arg SetRecipeCategorizedParams) error {
+	_, err := q.db.ExecContext(ctx, setRecipeCategorized,
+		arg.Categories,
+		arg.AiCategorizedAt,
+		arg.UpdatedAt,
+		arg.ID,
+	)
+	return err
+}
+
 const setRecipePhoto = `-- name: SetRecipePhoto :exec
 UPDATE recipes SET photo = ?, updated_at = ? WHERE id = ?
 `
@@ -563,6 +600,54 @@ type SetRecipePhotoParams struct {
 
 func (q *Queries) SetRecipePhoto(ctx context.Context, arg SetRecipePhotoParams) error {
 	_, err := q.db.ExecContext(ctx, setRecipePhoto, arg.Photo, arg.UpdatedAt, arg.ID)
+	return err
+}
+
+const setRecipeTranslation = `-- name: SetRecipeTranslation :exec
+UPDATE recipes
+SET title = ?, steps = ?, notes = ?, language = ?, tags = ?, original = ?, updated_at = ?
+WHERE id = ?
+`
+
+type SetRecipeTranslationParams struct {
+	Title     string
+	Steps     stored.StringList
+	Notes     string
+	Language  sql.NullString
+	Tags      stored.StringList
+	Original  sql.NullString
+	UpdatedAt stored.Time
+	ID        int64
+}
+
+// translate_recipe: the text in the family's language, the original kept, the tags in the family's spelling.
+func (q *Queries) SetRecipeTranslation(ctx context.Context, arg SetRecipeTranslationParams) error {
+	_, err := q.db.ExecContext(ctx, setRecipeTranslation,
+		arg.Title,
+		arg.Steps,
+		arg.Notes,
+		arg.Language,
+		arg.Tags,
+		arg.Original,
+		arg.UpdatedAt,
+		arg.ID,
+	)
+	return err
+}
+
+const setRecipeTried = `-- name: SetRecipeTried :exec
+UPDATE recipes SET ai_categorized_at = ?, updated_at = ? WHERE id = ?
+`
+
+type SetRecipeTriedParams struct {
+	AiCategorizedAt stored.NullTime
+	UpdatedAt       stored.Time
+	ID              int64
+}
+
+// categorize: the AI was asked about the recipe (it found no category).
+func (q *Queries) SetRecipeTried(ctx context.Context, arg SetRecipeTriedParams) error {
+	_, err := q.db.ExecContext(ctx, setRecipeTried, arg.AiCategorizedAt, arg.UpdatedAt, arg.ID)
 	return err
 }
 

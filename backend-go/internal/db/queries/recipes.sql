@@ -82,3 +82,20 @@ DELETE FROM favorites WHERE recipe_id = ? AND user_id = ?;
 SELECT i.id, i.kind, i.received_at, u.name AS user_name
 FROM inbox_items i LEFT JOIN users u ON u.id = i.user_id
 WHERE i.recipe_id = ? ORDER BY i.id LIMIT 1;
+
+-- name: SetRecipeTranslation :exec
+-- translate_recipe: the text in the family's language, the original kept, the tags in the family's spelling.
+UPDATE recipes
+SET title = ?, steps = ?, notes = ?, language = ?, tags = ?, original = ?, updated_at = ?
+WHERE id = ?;
+
+-- name: SetIngredientText :exec
+UPDATE recipe_ingredients SET name = ?, note = ? WHERE id = ?;
+
+-- name: SetRecipeTried :exec
+-- categorize: the AI was asked about the recipe (it found no category).
+UPDATE recipes SET ai_categorized_at = ?, updated_at = ? WHERE id = ?;
+
+-- name: SetRecipeCategorized :exec
+-- categorize: the AI was asked about the recipe and found categories.
+UPDATE recipes SET categories = ?, ai_categorized_at = ?, updated_at = ? WHERE id = ?;

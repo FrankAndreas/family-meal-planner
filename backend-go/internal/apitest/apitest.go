@@ -27,6 +27,7 @@ import (
 	"github.com/frankandreas/family-hub/go/hub/fakehub"
 	"github.com/frankandreas/family-hub/go/pictures"
 
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/ai"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/api"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/apierr"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/auth"
@@ -172,6 +173,23 @@ type realFetcher struct{}
 
 func (realFetcher) PhotoFromLink(context.Context, string) ([]byte, error) { panic("replaced by New") }
 
+// WithAI sets the AI the app asks (api.Deps.AI): a fake of the test's own. The settings still say whether the AI is on
+// (WithAIOn).
+func WithAI(client ai.Client) Option {
+	return func(d *api.Deps) { d.AI = client }
+}
+
+// WithAIOn switches the AI on as the environment does (a token and a product ID; AI_CALLS_PER_HOUR is the default
+// unless calls is more than zero): the tests never reach the real service.
+func WithAIOn(calls int) Option {
+	return WithSettings(func(s *config.Settings) {
+		s.AIToken, s.AIProductID = "tok-secret", "prod-4711"
+		if calls != 0 {
+			s.AICallsPerHour = calls
+		}
+	})
+}
+
 // WithSettings changes the settings the app starts with (the environment's, read once at the start).
 func WithSettings(change func(*config.Settings)) Option {
 	return func(d *api.Deps) { change(&d.Settings) }
@@ -207,7 +225,8 @@ func New(t *testing.T, options ...Option) *World {
 	web := &Web{pages: map[string]Page{}}
 	w := &World{
 		Web: web, t: t, DB: conn, DataDir: dir, Client: client, Auth: a, People: a.People, Clock: clock,
-		Settings: config.Settings{DatabaseURL: "sqlite:///" + filepath.Join(dir, "test.db"), DataDir: dir, DefaultLanguage: "de", Location: zone},
+		Settings: config.Settings{DatabaseURL: "sqlite:///" + filepath.Join(dir, "test.db"), DataDir: dir, DefaultLanguage: "de", Location: zone,
+			AIModel: config.DefaultAIModel, AICallsPerHour: config.DefaultAICallsPerHour},
 	}
 	w.Hub = fakehub.New(client, a.People.Forget)
 	w.Hub.Add(Admin, "PARENT")

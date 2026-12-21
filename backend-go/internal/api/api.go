@@ -15,6 +15,7 @@ import (
 	"github.com/frankandreas/family-hub/go/hub"
 	_ "github.com/frankandreas/family-meal-planner/backend-go/internal/apierr" // its init makes Huma's own failures answer in the contract's shape
 
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/ai"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/auth"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
 )
@@ -30,6 +31,9 @@ type Deps struct {
 	Auth *auth.Auth
 	// PhotoFetcher reads the picture a link shows (nil: every link fails; the fetch of a later part is wired in)
 	PhotoFetcher PhotoFetcher
+	// AI reads, translates and sorts recipes (nil: the fake with AI_FAKE=1, else Infomaniak's service, as the settings
+	// say; whether the AI is on at all is the settings' too).
+	AI ai.Client
 	// Now is the clock of the planner's rules (nil: the real one); tests fix it.
 	Now func() time.Time
 }
@@ -84,6 +88,9 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 	if deps.Hub == nil {
 		deps.Hub = NewHubClient()
 	}
+	if deps.AI == nil {
+		deps.AI = ai.NewClient(deps.Settings)
+	}
 	if deps.Auth == nil {
 		deps.Auth = auth.New(deps.DB, deps.Hub, nil)
 		deps.Auth.People.Now = deps.Now
@@ -105,7 +112,10 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 	})
 	s.registerUsers()
 	s.registerSettings()
+	// The fixed paths first, as Python's router has them before /api/recipes/{recipe_id}
+	s.registerCategorize()
 	s.registerRecipes()
+	s.registerAI()
 	allowUnknownProperties(s.api.OpenAPI().Components.Schemas)
 	return s, mux
 }

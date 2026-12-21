@@ -115,7 +115,7 @@ type Original struct {
 	Steps       []string             `json:"steps"`
 	Notes       string               `json:"notes"`
 	Tags        []string             `json:"tags"`
-	Language    *string              `json:"language" nullable:"true" enum:"de,en"`
+	Language    *string              `json:"language" nullable:"true" enum:"de,en" required:"false"`
 }
 
 // RecipeOut is schemas.RecipeOut.

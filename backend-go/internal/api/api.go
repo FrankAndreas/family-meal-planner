@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"reflect"
 	"sync"
@@ -100,6 +101,12 @@ func New(deps Deps) http.Handler {
 	return handler
 }
 
+// Document is the API's OpenAPI document, as JSON. scripts/compare-api-types.sh holds the frontend's types against it.
+func Document() ([]byte, error) {
+	s, _ := newServer(Deps{})
+	return json.MarshalIndent(s.api.OpenAPI(), "", "  ")
+}
+
 func newServer(deps Deps) (*server, *http.ServeMux) {
 	if deps.Now == nil {
 		deps.Now = time.Now
@@ -156,6 +163,7 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 	s.registerSwissmilk()
 	s.registerShopping()
 	allowUnknownProperties(s.api.OpenAPI().Components.Schemas)
+	documentSchemas(s.api.OpenAPI().Components.Schemas)
 	return s, mux
 }
 
@@ -221,7 +229,41 @@ func newConfig() huma.Config {
 	// No "$schema" property in response bodies: the answers are plain JSON
 	cfg.CreateHooks = nil
 	cfg.Transformers = append(cfg.Transformers, emptyLists)
+	cfg.Components.Schemas = huma.NewMapRegistry("#/components/schemas/", func(t reflect.Type, hint string) string {
+		name := huma.DefaultSchemaNamer(t, hint)
+		if renamed, ok := schemaNames[name]; ok {
+			return renamed
+		}
+		return name
+	})
 	return cfg
+}
+
+// schemaNames are the schemas FastAPI names otherwise than the Go types (the frontend's types carry the names): the
+// names of the multipart bodies are those FastAPI makes of the route.
+var schemaNames = map[string]string{
+	"InboxAttachment": "Attachment",
+	"Summary":         "RecipeSummary",
+	"ScanForm":        "Body_add_scan_api_inbox_scans_post",
+	"UploadForm":      "Body_upload_photo_api_recipes__recipe_id__photo_post",
+}
+
+// documentSchemas writes what Huma can't be told by a tag: the defaults Python's schemas have into the API's description (the frontend's types make a
+// property with a default required, as the answer always has it). A key left out is the zero value in Go anyway; Huma
+// has no tag for an empty default.
+func documentSchemas(r huma.Registry) {
+	// The draft is any JSON object (the field is an any, which Huma can't describe)
+	r.Map()["InboxItemDetail"].Properties["draft"] = &huma.Schema{Type: "object", Nullable: true, AdditionalProperties: true}
+	for _, name := range [][2]string{
+		{"IngredientIn", "note"}, {"ShoppingExtraIn", "amount"}, {"RecipeIn", "notes"},
+	} {
+		r.Map()[name[0]].Properties[name[1]].Default = ""
+	}
+	for _, name := range [][2]string{
+		{"RecipeIn", "ingredients"}, {"RecipeIn", "steps"}, {"RecipeIn", "tags"}, {"RecipeIn", "categories"},
+	} {
+		r.Map()[name[0]].Properties[name[1]].Default = []any{}
+	}
 }
 
 // emptyLists is applied to every response body: a nil slice is sent as [], not null, so no route has to remember

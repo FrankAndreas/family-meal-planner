@@ -78,3 +78,23 @@ func TestCORS(t *testing.T) {
 		t.Errorf("preflight: %d %v", pre.Code, pre.Header())
 	}
 }
+
+// The document the frontend's types are held against (scripts/compare-api-types.sh): the schemas have the names
+// FastAPI gives them, and a property with a default is documented with it.
+func TestDocumentIsTheMealPlannerAPI(t *testing.T) {
+	doc, err := api.Document()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"title": "Meal Planner API"`, `"/health"`, `"RecipeSummary"`, `"Attachment"`,
+		`"Body_add_scan_api_inbox_scans_post"`, `"Body_upload_photo_api_recipes__recipe_id__photo_post"`} {
+		if !strings.Contains(string(doc), want) {
+			t.Errorf("document lacks %s", want)
+		}
+	}
+	for _, unwanted := range []string{`"Summary"`, `"InboxAttachment"`, `"ScanForm"`, `"UploadForm"`} {
+		if strings.Contains(string(doc), unwanted) {
+			t.Errorf("document has %s", unwanted)
+		}
+	}
+}

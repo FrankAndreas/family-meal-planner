@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"net/http"
 	"reflect"
+	"sync"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/ai"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/auth"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/bring"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/fetch"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/importer"
@@ -43,6 +45,8 @@ type Deps struct {
 	Swissmilk *swissmilk.Client
 	// Importer runs the imports of the inbox (nil: one for these deps)
 	Importer *importer.Importer
+	// Bring is the shopping list's way to Bring! (nil: the fake with BRING_FAKE=1, else the real service)
+	Bring bring.Client
 	// Now is the clock of the planner's rules (nil: the real one); tests fix it.
 	Now func() time.Time
 	// SwissmilkBudget is how long a Swissmilk search may take, recipe pages included (0: 15 s)
@@ -54,6 +58,8 @@ type server struct {
 	api huma.API
 	// searches is when each person last searched Swissmilk
 	searches searchLimit
+	// sessionMu: one renewal of Bring!'s session at a time (_session_lock)
+	sessionMu sync.Mutex
 }
 
 type healthOutput struct {
@@ -108,6 +114,9 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 		deps.Auth = auth.New(deps.DB, deps.Hub, nil)
 		deps.Auth.People.Now = deps.Now
 	}
+	if deps.Bring == nil {
+		deps.Bring = bring.NewClient(deps.Settings.BringFake)
+	}
 	if deps.Fetcher == nil {
 		deps.Fetcher = &fetch.Fetcher{}
 	}
@@ -145,6 +154,7 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 	s.registerUseUp()
 	s.registerSuggestions()
 	s.registerSwissmilk()
+	s.registerShopping()
 	allowUnknownProperties(s.api.OpenAPI().Components.Schemas)
 	return s, mux
 }

@@ -31,6 +31,7 @@ import (
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/api"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/apierr"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/auth"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/bring"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/fetch/fetchtest"
@@ -152,6 +153,9 @@ type World struct {
 	Clock    *Clock
 	// Internet is the fake internet behind the real fetcher (nil without WithRealFetcher)
 	Internet *fetchtest.Net
+	// Bring is the fake Bring! the shopping list sends to (BRING_FAKE=1 of the tests): it records what was sent; no test
+	// reaches the real service
+	Bring *bring.Fake
 	// Importer runs the imports of the inbox: Wait for them before looking at an item
 	Importer *importer.Importer
 	// Web is where the photo links go (api.Deps.PhotoFetcher): a fake web, or with WithRealFetcher the real fetcher on a
@@ -252,6 +256,7 @@ func New(t *testing.T, options ...Option) *World {
 		Settings: config.Settings{DatabaseURL: "sqlite:///" + filepath.Join(dir, "test.db"), DataDir: dir, DefaultLanguage: "de", Location: zone,
 			AIModel: config.DefaultAIModel, AICallsPerHour: config.DefaultAICallsPerHour},
 	}
+	w.Bring = bring.NewFake()
 	w.Hub = fakehub.New(client, a.People.Forget)
 	w.Hub.Add(Admin, "PARENT")
 	w.Admin = &Person{Name: Admin, Role: "PARENT"}
@@ -261,7 +266,7 @@ func New(t *testing.T, options ...Option) *World {
 		Admin, pytext.Casefold(Admin), clock.Now().UTC().Format("2006-01-02 15:04:05.000000"))
 	w.Admin.ID = 1
 
-	deps := api.Deps{DB: conn, Settings: w.Settings, Hub: client, Auth: a, Now: clock.Now, PhotoFetcher: web, AI: forbiddenAI{t}}
+	deps := api.Deps{DB: conn, Settings: w.Settings, Hub: client, Auth: a, Now: clock.Now, PhotoFetcher: web, AI: forbiddenAI{t}, Bring: w.Bring}
 	for _, option := range options {
 		option(&deps)
 	}

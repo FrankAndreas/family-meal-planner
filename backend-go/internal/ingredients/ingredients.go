@@ -202,3 +202,10 @@ func Parse(text string) recipes.Ingredient {
 	}
 	return recipes.Ingredient{Amount: amount, Unit: unitKey, Name: pytext.Strip(name), Note: strings.Join(kept, ", ")}
 }
+
+// IsUnitWord says whether a word (any case, trailing dots dropped) is one of the unit words: "Stk." and "EL" are, "Zwiebel"
+// is not (UNIT_WORDS of Python).
+func IsUnitWord(word string) bool {
+	_, ok := unitWords[trimDots(word)]
+	return ok
+}

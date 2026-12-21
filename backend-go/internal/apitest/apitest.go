@@ -34,6 +34,7 @@ import (
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/bring"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/db/q"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/fetch/fetchtest"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/importer"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/people"
@@ -174,6 +175,12 @@ type Option func(*api.Deps)
 // are put on w.Web, and w.Internet has the fake DNS and the requests the web received.
 func WithRealFetcher() Option {
 	return func(d *api.Deps) { d.PhotoFetcher = realFetcher{} }
+}
+
+// WithOpenListHook is api.Deps.AfterOpenList: the test sees what the start of a shopping list found, and may change it
+// (test_two_parents_start_at_once: none, where one is open).
+func WithOpenListHook(hook func(q.ShoppingList, bool) (q.ShoppingList, bool)) Option {
+	return func(d *api.Deps) { d.AfterOpenList = hook }
 }
 
 // realFetcher asks New for the real fetcher.

@@ -22,7 +22,6 @@ const module = "github.com/frankandreas/family-meal-planner/backend-go"
 // httpHelpers are packages of the HTTP layer besides api and auth, each for its reason.
 var httpHelpers = map[string]string{
 	"apierr":    "http_errors.py: the routes' error answers",
-	"opt":       "the request value that tells 'not sent' from null: a Huma schema type",
 	"apitest":   "the tests' world: a fake hub, a route of its own",
 	"fetchtest": "the link fetcher's tests' fake web server",
 }
@@ -200,7 +199,7 @@ func TestOnlyAPIKnowsHTTP(t *testing.T) {
 // Python's second assertion: nothing outside the HTTP layer imports a module of it. apierr is the exception (it holds
 // Refused, errors.py, which knows nothing of HTTP but a status); apitest builds the app for the tests.
 func TestNothingBelowTheHTTPLayerImportsIt(t *testing.T) {
-	forbidden := []string{"api", "auth", "opt", "apitest", "fetchtest"}
+	forbidden := []string{"api", "auth", "apitest", "fetchtest"}
 	wrong := map[string][]string{}
 	for name, pkg := range read(t, "../..") {
 		if isHTTPLayer(name) {

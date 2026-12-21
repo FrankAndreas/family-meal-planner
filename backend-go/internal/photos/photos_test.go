@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/apitest"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/photos"
@@ -34,48 +33,29 @@ func TestAPhotoRemovedWhileItsCardIsMadeIsNotFound(t *testing.T) {
 	}
 }
 
-// An upload that hangs up while it waits for the picture slot leaves the queue at once, and lets go of its place, while
-// the picture in the slot goes on.
+// An upload whose client hangs up before its turn leaves with the context's error, without the picture slot, and its
+// place in the queue is free again. (That a hang-up ends the wait for a slot another picture holds is the shared
+// pictures module's own test: from here, which picture reaches the slot first can't be told, as a small JPEG decodes in
+// a few milliseconds.)
 func TestAnUploadCancelledWhileQueuedLeavesTheQueue(t *testing.T) {
 	w := apitest.New(t)
 	folder := photos.In(w.DataDir)
 	big := apitest.JPEG(7000, 7000, 0, false)
-	first := make(chan error, 1)
-	leaveFirst, err := photos.Enter()
-	if err != nil {
-		t.Fatal(err)
-	}
-	go func() {
-		_, err := folder.Store(context.Background(), big)
-		leaveFirst()
-		first <- err
-	}()
-	// The second waits behind the first for the slot, and its client hangs up
 	ctx, cancel := context.WithCancel(t.Context())
-	leaveSecond, err := photos.Enter()
+	cancel()
+	leave, err := photos.Enter()
 	if err != nil {
 		t.Fatal(err)
 	}
-	done := make(chan error, 1)
-	go func() {
-		_, err := folder.Store(ctx, big)
-		leaveSecond()
-		done <- err
-	}()
-	time.Sleep(50 * time.Millisecond)
-	cancel()
-	select {
-	case err := <-done:
-		if !errors.Is(err, context.Canceled) {
-			t.Fatalf("err = %v", err)
-		}
-	case <-time.After(3 * time.Second):
-		t.Fatal("the cancelled upload still waits")
+	_, err = folder.Store(ctx, big)
+	leave()
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v", err)
 	}
-	if err := <-first; err != nil {
-		t.Fatal(err)
+	if entries, _ := os.ReadDir(folder.Dir); len(entries) != 0 {
+		t.Fatalf("files written: %v", entries)
 	}
-	// Both places are free again: the limit takes four at once and refuses the fifth
+	// Its place is free again: the limit takes four at once and refuses the fifth
 	var leaves []func()
 	for i := 0; i < 4; i++ {
 		leave, err := photos.Enter()

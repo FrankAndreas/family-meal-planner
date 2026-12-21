@@ -11,6 +11,11 @@ RUN apt-get update \
 RUN GOBIN=/usr/local/bin go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 \
     && go clean -cache -modcache
 
+# As in the production image: the tests run with the loaders blocked that aren't meant for untrusted files
+# libvips opens a file by what it holds, not by its name: an SVG or a PDF named .jpg would reach librsvg or poppler.
+# This refuses every loader that isn't meant for untrusted files (JPEG, PNG, HEIC and the like stay).
+ENV VIPS_BLOCK_UNTRUSTED=1
+
 # Cache folder for the named volume scripts/go-dev.sh mounts; writable for whichever user the container runs as
 # (a new volume takes over this folder's permissions)
 RUN mkdir -m 1777 /go-cache

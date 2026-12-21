@@ -198,22 +198,43 @@ Found by `scripts/contract-check.sh` (the proof); the first group was in the lis
 - `ai_limit` counts its minutes from the backend's own clock and can differ by one.
 - Dates are accepted only as `YYYY-MM-DD` with years 0001 to 9999; pydantic also took timestamps and digit strings.
   Date inputs carry a `pattern` in the OpenAPI document (Python's has none; the generated types ignore it).
+- `?people=0x1p1` (a hex float) is 200 in Go and 422 in Python.
+- Ratings by people of the same name are tie-broken by user id.
+- `scripts/compare-api-types.sh --full` still shows route items (operation ids, the `receive_mail` docs, image content
+  types, nullable query parameters); the frontend's types use none of them.
 
 **Photos and mails**
 - **Photo bytes:** libvips encodes JPEGs differently from Pillow. The format, size limits and quality setting are
   the same, but the files are not byte-identical.
 - CMYK JPEG photos are converted with libvips' CMYK profile, so colours differ from Pillow's naive conversion (closer
   to how browsers show them; phones never send CMYK).
+- Malformed `From` headers, base64 with `=` mid-stream, a first header line that starts with whitespace and RFC 2231
+  parameters with duplicate or gapped indexes are read differently.
 - BMP and TIFF photos are refused in Go (`400 photo_unreadable`); Python accepts them.
 - A mail the app builds (a scan) differs in its headers, line breaks and an empty text part (Python: one newline).
 
 **Calls to other servers**
 - Same URLs, headers that matter and bodies' values. Go sends `Connection: close`, `Accept-Encoding: gzip`, UTF-8 in the
   `User-Agent` and its own client name; the AI request bodies are written without `\u` escapes and in another key order.
+- **Bring!:** the client follows no redirects (Python followed GET 3xx and POST 301-303, also to other hosts, with the
+  auth headers).
+- **Link fetch:** multicast addresses are refused; the 10 s limit is per hop, not per socket step.
+- **AI:**
+  - the settings are read once at start;
+  - the 90 s limit covers the whole exchange;
+  - the answer is capped at 32 MiB;
+  - AI pictures over 64 MP are skipped;
+  - an answer that is not an object gives 502 (Python 500);
+  - NaN or Inf in an answer counts as failed;
+  - a redirect drops the token;
+  - Unicode digits are not read as numbers;
+  - pictures sent to the AI are re-encoded.
+- The Swissmilk search limiter uses the app clock.
 
 **Starting and logging**
 - A database with another schema version, or a wrong `TZ`, refuses the start.
 - No per-request access log.
+- The hub's environment values are trimmed.
 
 ## Left to the builder
 

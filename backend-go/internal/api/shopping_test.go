@@ -898,14 +898,13 @@ func TestOnlyTheSingletonIndexIsTakenForAListThatExists(t *testing.T) {
 	}
 }
 
-// Another failure while starting (here: a planned meal deleted meanwhile) is not taken for "a list exists": it is an
+// Another failure while starting (here: the list insert itself) is not taken for "a list exists": it is an
 // error, and nothing is left of the half-started list.
 func TestStartOnlyTakesTheOneListConflict(t *testing.T) {
 	w := newWorld(t)
-	p := plannedWeek(t, w)
-	// The meal goes the moment the list is made, before its meals are added
-	w.Exec(`CREATE TRIGGER meal_deleted_meanwhile AFTER INSERT ON shopping_lists BEGIN DELETE FROM plan_entries WHERE id = ` +
-		itoa(int64(p.entry["id"].(float64))) + `; END`)
+	plannedWeek(t, w)
+	// The list insert itself fails, with a constraint failure that is not the one-list index
+	w.Exec(`CREATE TRIGGER list_refused BEFORE INSERT ON shopping_lists BEGIN SELECT RAISE(ABORT, 'refused'); END`)
 	got := startList(w, w.Admin, week0)
 	if got.StatusCode != 500 {
 		t.Fatalf("%d %s", got.StatusCode, w.Body(got))

@@ -42,7 +42,11 @@ type element struct {
 	attrs map[string]string
 	// The item this element opens (itemscope), and the item its itemprop belongs to
 	scope, owner *scope
-	text         []string
+	// inside is the innermost item this element is in (its own, if it opens one): looked up once, so a page of many
+	// nested elements costs no more than a flat one
+	inside *scope
+	// from is where this element's text starts in the reader's chunks
+	from int
 }
 
 type scope struct {
@@ -55,22 +59,26 @@ type scope struct {
 type reader struct {
 	keepIngredient func(map[string]string) bool
 	stack          []*element
-	recipe         *scope
+	// open counts the open elements by tag, so an end tag with nothing to close costs nothing
+	open   map[string]int
+	recipe *scope
+	// chunks is the text of the page so far: an element's text is what came after it opened, a child's text set apart by
+	// spaces. No element copies its children's text into its own, so deep nesting costs no more than flat.
+	chunks []string
 }
 
 func (r *reader) currentScope() *scope {
-	for i := len(r.stack) - 1; i >= 0; i-- {
-		if r.stack[i].scope != nil {
-			return r.stack[i].scope
-		}
+	if len(r.stack) == 0 {
+		return nil
 	}
-	return nil
+	return r.stack[len(r.stack)-1].inside
 }
 
 func (r *reader) start(tag string, attrs map[string]string) {
+	outer := r.currentScope()
 	var owner, opened *scope
 	if _, ok := attrs["itemprop"]; ok {
-		owner = r.currentScope()
+		owner = outer
 	}
 	if _, ok := attrs["itemscope"]; ok {
 		opened = &scope{isRecipe: isRecipeType(attrs["itemtype"]), props: map[string][]string{}}
@@ -85,46 +93,45 @@ func (r *reader) start(tag string, attrs map[string]string) {
 		}
 		return
 	}
-	r.stack = append(r.stack, &element{tag: tag, attrs: attrs, scope: opened, owner: owner})
+	inside := outer
+	if opened != nil {
+		inside = opened
+	}
+	// The child's text is set apart from the parent's own
+	r.chunks = append(r.chunks, " ")
+	r.stack = append(r.stack, &element{tag: tag, attrs: attrs, scope: opened, owner: owner, inside: inside, from: len(r.chunks)})
+	r.open[tag]++
 }
 
 func (r *reader) end(tag string) {
 	// Close up to the matching element; pages with unclosed tags are common
-	found := false
-	for _, e := range r.stack {
-		if e.tag == tag {
-			found = true
-		}
-	}
-	if !found {
+	if r.open[tag] == 0 {
 		return
 	}
 	for len(r.stack) > 0 {
 		e := r.stack[len(r.stack)-1]
 		r.stack = r.stack[:len(r.stack)-1]
-		joined := strings.Join(e.text, "")
-		text := strings.Join(pytext.Split(joined), " ")
-		if len(r.stack) > 0 {
-			top := r.stack[len(r.stack)-1]
-			top.text = append(top.text, " "+joined+" ")
-		}
-		if e.owner != nil {
-			value := text
+		r.open[e.tag]--
+		if e.owner != nil && e.owner == r.recipe {
+			value := strings.Join(pytext.Split(strings.Join(r.chunks[e.from:], "")), " ")
 			if attribute, ok := valueAttribute[e.tag]; ok && e.attrs[attribute] != "" {
 				value = e.attrs[attribute]
 			}
 			r.add(e.owner, e.attrs, value)
 		}
+		r.chunks = append(r.chunks, " ")
 		if e.tag == tag {
 			break
 		}
+	}
+	if len(r.stack) == 0 {
+		r.chunks = r.chunks[:0]
 	}
 }
 
 func (r *reader) data(text string) {
 	if len(r.stack) > 0 {
-		top := r.stack[len(r.stack)-1]
-		top.text = append(top.text, text)
+		r.chunks = append(r.chunks, text)
 	}
 }
 
@@ -151,7 +158,7 @@ func RecipeNode(page string, keepIngredient func(attrs map[string]string) bool) 
 	if keepIngredient == nil {
 		keepIngredient = func(map[string]string) bool { return true }
 	}
-	r := &reader{keepIngredient: keepIngredient}
+	r := &reader{keepIngredient: keepIngredient, open: map[string]int{}}
 	z := xhtml.NewTokenizer(strings.NewReader(page))
 	for {
 		kind := z.Next()

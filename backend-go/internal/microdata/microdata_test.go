@@ -2,7 +2,9 @@ package microdata
 
 import (
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 )
 
 const page = `<html><body>
@@ -58,5 +60,29 @@ func TestNoRecipe(t *testing.T) {
 		if _, ok := FromHTML(p, "https://x", nil); ok {
 			t.Errorf("%q: a draft", p)
 		}
+	}
+}
+
+// A hostile page of many open tags and end tags that close nothing (2.7 MB took 6.5 minutes when every end tag scanned the
+// whole stack of open elements) is read in a moment.
+func TestALargeHostilePageIsReadQuickly(t *testing.T) {
+	var b strings.Builder
+	b.WriteString(`<div itemscope itemtype="https://schema.org/Recipe"><span itemprop="name">Wähe</span>`)
+	for range 300_000 {
+		b.WriteString(`<a>`)
+	}
+	for range 300_000 {
+		b.WriteString(`</i>`)
+	}
+	for range 300_000 {
+		b.WriteString(`</a>`)
+	}
+	started := time.Now()
+	node := RecipeNode(b.String(), nil)
+	if took := time.Since(started); took > 5*time.Second {
+		t.Fatalf("a %d byte page took %v", b.Len(), took)
+	}
+	if node["name"] != "Wähe" {
+		t.Errorf("%v", node)
 	}
 }

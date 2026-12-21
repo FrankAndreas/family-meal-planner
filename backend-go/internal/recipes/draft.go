@@ -18,16 +18,19 @@ type Ingredient struct {
 // Draft is a recipe as read from a page (jsonld.draft_from_node): not saved yet, no AI involved. Fields in Python's
 // key order. The importer adds the photo it fetched for ImageURL.
 type Draft struct {
-	Title        string       `json:"title"`
-	Servings     float64      `json:"servings"`
-	ServingsUnit *string      `json:"servings_unit"`
-	PrepMinutes  *int64       `json:"prep_minutes"`
-	CookMinutes  *int64       `json:"cook_minutes"`
-	Ingredients  []Ingredient `json:"ingredients"`
-	Steps        []string     `json:"steps"`
-	Tags         []string     `json:"tags"`
-	Categories   []string     `json:"categories"`
-	Notes        string       `json:"notes"`
+	Title    string  `json:"title"`
+	Servings float64 `json:"servings"`
+	// ServingsAreInt: Servings is the default 4, which Python holds as an int (4, not 4.0); a yield's amount it holds as
+	// a float. It matters where the draft is stored as JSON.
+	ServingsAreInt bool         `json:"-"`
+	ServingsUnit   *string      `json:"servings_unit"`
+	PrepMinutes    *int64       `json:"prep_minutes"`
+	CookMinutes    *int64       `json:"cook_minutes"`
+	Ingredients    []Ingredient `json:"ingredients"`
+	Steps          []string     `json:"steps"`
+	Tags           []string     `json:"tags"`
+	Categories     []string     `json:"categories"`
+	Notes          string       `json:"notes"`
 	// Language is "de" or "en", nil if the page doesn't say
 	Language  *string  `json:"language"`
 	SourceURL string   `json:"source_url"`

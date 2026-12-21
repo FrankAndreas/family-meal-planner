@@ -34,8 +34,10 @@ import (
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/fetch/fetchtest"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/importer"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/people"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/pytext"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/swissmilk"
 )
 
 // Admin is the parent every test starts with.
@@ -150,6 +152,8 @@ type World struct {
 	Clock    *Clock
 	// Internet is the fake internet behind the real fetcher (nil without WithRealFetcher)
 	Internet *fetchtest.Net
+	// Importer runs the imports of the inbox: Wait for them before looking at an item
+	Importer *importer.Importer
 	// Web is where the photo links go (api.Deps.PhotoFetcher): a fake web, or with WithRealFetcher the real fetcher on a
 	// fake internet
 	Web Pages
@@ -172,6 +176,26 @@ func WithRealFetcher() Option {
 type realFetcher struct{}
 
 func (realFetcher) PhotoFromLink(context.Context, string) ([]byte, error) { panic("replaced by New") }
+
+// forbiddenAI is the AI of a test that gave none (WithAI): a call fails the test, so none can reach the live service.
+type forbiddenAI struct{ t *testing.T }
+
+func (f forbiddenAI) fail() error {
+	f.t.Errorf("the AI was called, but the test gave it none (apitest.WithAI)")
+	return ai.ErrFailed
+}
+
+func (f forbiddenAI) Read(context.Context, string, [][]byte) (ai.ReadResult, error) {
+	return ai.ReadResult{}, f.fail()
+}
+
+func (f forbiddenAI) Translate(context.Context, ai.Text, string) (ai.Translation, error) {
+	return ai.Translation{}, f.fail()
+}
+
+func (f forbiddenAI) Categorize(context.Context, []ai.Recipe) (ai.Categories, error) {
+	return ai.Categories{}, f.fail()
+}
 
 // WithAI sets the AI the app asks (api.Deps.AI): a fake of the test's own. The settings still say whether the AI is on
 // (WithAIOn).
@@ -237,15 +261,23 @@ func New(t *testing.T, options ...Option) *World {
 		Admin, pytext.Casefold(Admin), clock.Now().UTC().Format("2006-01-02 15:04:05.000000"))
 	w.Admin.ID = 1
 
-	deps := api.Deps{DB: conn, Settings: w.Settings, Hub: client, Auth: a, Now: clock.Now, PhotoFetcher: web}
+	deps := api.Deps{DB: conn, Settings: w.Settings, Hub: client, Auth: a, Now: clock.Now, PhotoFetcher: web, AI: forbiddenAI{t}}
 	for _, option := range options {
 		option(&deps)
 	}
+	// Every world has a fake internet behind the fetcher the imports use: no test reaches the real one
+	w.Internet = fetchtest.New()
+	fetcher := w.Internet.Fetcher()
 	if _, ok := deps.PhotoFetcher.(realFetcher); ok {
-		w.Internet = fetchtest.New()
 		w.Web = NetWeb{w.Internet}
-		deps.PhotoFetcher = api.LinkPhotos{Fetcher: w.Internet.Fetcher()}
+		deps.PhotoFetcher = api.LinkPhotos{Fetcher: fetcher}
 	}
+	deps.Fetcher = fetcher
+	deps.Swissmilk = swissmilk.New(fetcher)
+	deps.Importer = &importer.Importer{
+		DB: conn, Settings: deps.Settings, AI: deps.AI, Fetcher: fetcher, Swissmilk: deps.Swissmilk, Now: clock.Now, Log: quiet,
+	}
+	w.Importer = deps.Importer
 	w.Settings = deps.Settings
 	mux := http.NewServeMux()
 	mux.Handle("/api/_test/", testRoutes(a))
@@ -253,6 +285,7 @@ func New(t *testing.T, options ...Option) *World {
 	w.Handler = mux
 
 	t.Cleanup(func() {
+		w.Importer.Wait()
 		client.Forget(nil)
 		a.People.Forget()
 		// Hub ids start at 1 in every test: no forced-refresh memory from the last one

@@ -4,6 +4,115 @@
  */
 
 export interface paths {
+    "/api/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ai Status */
+        get: operations["ai_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Usage
+         * @description AI calls this month per person, and all calls ever (the costs themselves are in Infomaniak's manager).
+         */
+        get: operations["ai_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Bring */
+        get: operations["read_bring"];
+        put?: never;
+        post?: never;
+        /** Bring Logout */
+        delete: operations["bring_logout"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bring/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose Bring List */
+        put: operations["choose_bring_list"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bring/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bring Lists */
+        get: operations["bring_lists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bring/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring Login
+         * @description Checks the login with Bring! before storing it; a new login forgets the chosen list.
+         */
+        post: operations["bring_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/config": {
         parameters: {
             query?: never;
@@ -13,10 +122,9 @@ export interface paths {
         };
         /**
          * Public Config
-         * @description What the pages need before anyone is logged in (e.g. "no access"): the language for browsers that speak
-         *     neither German nor English.
+         * @description What the pages need before anyone is logged in (e.g. "no access"): the language for browsers that speak neither German nor English.
          */
-        get: operations["public_config_api_config_get"];
+        get: operations["public_config"];
         put?: never;
         post?: never;
         delete?: never;
@@ -34,10 +142,238 @@ export interface paths {
         };
         /**
          * Hub Link
-         * @description Where browsers log in (the family hub's address at home) and out: at home the hub's logout page, which ends the
-         *     login for every app; from outside Cloudflare Access's logout.
+         * @description Where browsers log in (the family hub's address at home) and out: at home the hub's logout page, which ends the login for every app; from outside Cloudflare Access's logout.
          */
-        get: operations["hub_link_api_hub_get"];
+        get: operations["hub_link"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive Mail
+         * @description Called by the Cloudflare Email Worker with the raw mail; protected by a shared secret, not a login.
+         */
+        post: operations["receive_mail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Items */
+        get: operations["list_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count Items */
+        get: operations["count_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Scan
+         * @description Photos of one recipe taken in the app (the back of a pack, a cookbook page). Kept as a mail with the photos attached, so it is processed and shown like one. A parent's scan is the release: it is read right away.
+         */
+        post: operations["add_scan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Text
+         * @description A recipe's text pasted in (a Facebook post's caption), with the link it came from. Kept as a mail with only that text, so it is processed and shown like one; the link is never fetched (Facebook shows nothing without a login), only kept as the source. A parent's paste is the release: it is read right away.
+         */
+        post: operations["add_text"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/urls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Url
+         * @description A link found while browsing. A parent's paste is the release: it is processed right away.
+         */
+        post: operations["add_url"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Item */
+        get: operations["read_item"];
+        put?: never;
+        post?: never;
+        /** Discard Item */
+        delete: operations["discard_item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/{item_id}/attachments/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Attachment
+         * @description One image of a mail, decoded because a person opened it (no AI, nothing leaves the NAS).
+         */
+        get: operations["read_attachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/{item_id}/attachments/{index}/thumb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Thumbnail */
+        get: operations["read_thumbnail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/{item_id}/process": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Process Item
+         * @description The release: only now is the mail read, are links fetched and may the AI see it.
+         */
+        post: operations["process_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/{item_id}/raw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Raw
+         * @description The mail as it arrived (part of the original of an imported recipe).
+         */
+        get: operations["read_raw"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredient-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ingredient Names
+         * @description Ingredient names of the collection containing `q`, those starting with it first: so people type the words the recipes use.
+         */
+        get: operations["ingredient_names"];
         put?: never;
         post?: never;
         delete?: never;
@@ -54,7 +390,539 @@ export interface paths {
             cookie?: never;
         };
         /** Me */
-        get: operations["me_api_me_get"];
+        get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/photos/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Photo
+         * @description `size=card`: the small version recipe cards show.
+         */
+        get: operations["read_photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Week */
+        get: operations["read_week"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Week */
+        post: operations["close_week"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Entry */
+        post: operations["add_entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Entry */
+        delete: operations["delete_entry"];
+        options?: never;
+        head?: never;
+        /** Update Entry */
+        patch: operations["update_entry"];
+        trace?: never;
+    };
+    "/api/plan/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * History
+         * @description Past weeks with entries, newest first, all before the week of `before` (default: this week).
+         */
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Recipes */
+        get: operations["list_recipes"];
+        put?: never;
+        /** Create Recipe */
+        post: operations["create_recipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/categorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categorize Left */
+        get: operations["categorize_left"];
+        put?: never;
+        /**
+         * Categorize
+         * @description One batch: the recipe asked for, or the next recipes nobody sorted yet.
+         */
+        post: operations["categorize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Recipe */
+        get: operations["read_recipe"];
+        /** Update Recipe */
+        put: operations["update_recipe"];
+        post?: never;
+        /** Delete Recipe */
+        delete: operations["delete_recipe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Favorite Recipe */
+        put: operations["favorite_recipe"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recipe History */
+        get: operations["recipe_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Photo */
+        post: operations["upload_photo"];
+        /** Remove Photo */
+        delete: operations["remove_photo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/photo-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Photo From Link
+         * @description A picture's link, or a page's: then the picture it shows when shared. Only public web servers (see fetch).
+         */
+        post: operations["photo_from_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/planned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recipe Planned
+         * @description Where the recipe is planned from today on, shown on the recipe view so it isn't planned twice by accident.
+         */
+        get: operations["recipe_planned"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rate Recipe */
+        put: operations["rate_recipe"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translate Recipe
+         * @description The recipe in the family's language (DEFAULT_LANGUAGE), by the AI; amounts and units stay, the text before is kept as the original.
+         */
+        post: operations["translate_recipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Settings */
+        get: operations["read_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Settings */
+        patch: operations["update_settings"];
+        trace?: never;
+    };
+    "/api/shopping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Shopping */
+        get: operations["read_shopping"];
+        put?: never;
+        /**
+         * Start Shopping
+         * @description Starts the list for a week with every planned recipe ticked; the open one if it is for that week.
+         */
+        post: operations["start_shopping"];
+        /** Discard Shopping */
+        delete: operations["discard_shopping"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shopping/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Extra */
+        post: operations["add_extra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shopping/extras/{extra_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Extra */
+        delete: operations["remove_extra"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shopping/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose Line
+         * @description buy: False drops the line, True keeps it (also a staple), None goes back to the default.
+         */
+        put: operations["choose_line"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shopping/meals/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tick Meal */
+        put: operations["tick_meal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shopping/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Shopping
+         * @description Sends the lines to buy, with the amount texts the sender saw, and deletes the list once Bring! has them.
+         */
+        post: operations["send_shopping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggestions */
+        get: operations["suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tags */
+        get: operations["list_tags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Units */
+        get: operations["list_units"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/use-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Use Up */
+        get: operations["use_up"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/use-up/swissmilk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["swissmilk_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/use-up/swissmilk/photo/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photo
+         * @description Only photos a search handed out, so this is never a way to fetch anything else.
+         */
+        get: operations["swissmilk_photo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -74,7 +942,7 @@ export interface paths {
          * List Users
          * @description The people the hub lists for the planner.
          */
-        get: operations["list_users_api_users_get"];
+        get: operations["list_users"];
         put?: never;
         post?: never;
         delete?: never;
@@ -94,7 +962,7 @@ export interface paths {
          * Removed Users
          * @description People the hub no longer lists: hidden with their data until a parent deletes it.
          */
-        get: operations["removed_users_api_users_removed_get"];
+        get: operations["removed_users"];
         put?: never;
         post?: never;
         delete?: never;
@@ -117,882 +985,7 @@ export interface paths {
          * Delete User
          * @description Deletes a removed person's stars and favourites; their recipes and inbox items stay.
          */
-        delete: operations["delete_user_api_users__user_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Settings */
-        get: operations["read_settings_api_settings_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Settings */
-        patch: operations["update_settings_api_settings_patch"];
-        trace?: never;
-    };
-    "/api/recipes/categorize": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Categorize Left */
-        get: operations["categorize_left_api_recipes_categorize_get"];
-        put?: never;
-        /**
-         * Categorize
-         * @description One batch: the recipe asked for, or the next recipes nobody sorted yet.
-         */
-        post: operations["categorize_api_recipes_categorize_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recipes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Recipes */
-        get: operations["list_recipes_api_recipes_get"];
-        put?: never;
-        /** Create Recipe */
-        post: operations["create_recipe_api_recipes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recipes/{recipe_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Recipe */
-        get: operations["read_recipe_api_recipes__recipe_id__get"];
-        /** Update Recipe */
-        put: operations["update_recipe_api_recipes__recipe_id__put"];
-        post?: never;
-        /** Delete Recipe */
-        delete: operations["delete_recipe_api_recipes__recipe_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Tags */
-        get: operations["list_tags_api_tags_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/units": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Units */
-        get: operations["list_units_api_units_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recipes/{recipe_id}/rating": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Rate Recipe */
-        put: operations["rate_recipe_api_recipes__recipe_id__rating_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recipes/{recipe_id}/favorite": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Favorite Recipe */
-        put: operations["favorite_recipe_api_recipes__recipe_id__favorite_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recipes/{recipe_id}/photo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Upload Photo */
-        post: operations["upload_photo_api_recipes__recipe_id__photo_post"];
-        /** Remove Photo */
-        delete: operations["remove_photo_api_recipes__recipe_id__photo_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recipes/{recipe_id}/photo-url": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Photo From Link
-         * @description A picture's link, or a page's: then the picture it shows when shared. Only public web servers (see fetch).
-         */
-        post: operations["photo_from_link_api_recipes__recipe_id__photo_url_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/photos/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Photo
-         * @description `size=card`: the small version recipe cards show.
-         */
-        get: operations["read_photo_api_photos__name__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recipes/{recipe_id}/translate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Translate Recipe
-         * @description The recipe in the family's language (DEFAULT_LANGUAGE), by the AI; amounts and units stay, the text before is
-         *     kept as the original.
-         */
-        post: operations["translate_recipe_api_recipes__recipe_id__translate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Week */
-        get: operations["read_week_api_plan_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plan/entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Entry */
-        post: operations["add_entry_api_plan_entries_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plan/entries/{entry_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Entry */
-        delete: operations["delete_entry_api_plan_entries__entry_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Entry */
-        patch: operations["update_entry_api_plan_entries__entry_id__patch"];
-        trace?: never;
-    };
-    "/api/plan/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close Week */
-        post: operations["close_week_api_plan_close_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plan/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * History
-         * @description Past weeks with entries, newest first, all before the week of `before` (default: this week).
-         */
-        get: operations["history_api_plan_history_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recipes/{recipe_id}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Recipe History */
-        get: operations["recipe_history_api_recipes__recipe_id__history_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/recipes/{recipe_id}/planned": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Recipe Planned
-         * @description Where the recipe is planned from today on, shown on the recipe view so it isn't planned twice by accident.
-         */
-        get: operations["recipe_planned_api_recipes__recipe_id__planned_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bring": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Bring */
-        get: operations["read_bring_api_bring_get"];
-        put?: never;
-        post?: never;
-        /** Bring Logout */
-        delete: operations["bring_logout_api_bring_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bring/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Bring Login
-         * @description Checks the login with Bring! before storing it; a new login forgets the chosen list.
-         */
-        post: operations["bring_login_api_bring_login_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bring/lists": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Bring Lists */
-        get: operations["bring_lists_api_bring_lists_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bring/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Choose Bring List */
-        put: operations["choose_bring_list_api_bring_list_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shopping": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Shopping */
-        get: operations["read_shopping_api_shopping_get"];
-        put?: never;
-        /**
-         * Start Shopping
-         * @description Starts the list for a week with every planned recipe ticked; the open one if it is for that week.
-         */
-        post: operations["start_shopping_api_shopping_post"];
-        /** Discard Shopping */
-        delete: operations["discard_shopping_api_shopping_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shopping/meals/{entry_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Tick Meal */
-        put: operations["tick_meal_api_shopping_meals__entry_id__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shopping/lines": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Choose Line
-         * @description buy: False drops the line, True keeps it (also a staple), None goes back to the default.
-         */
-        put: operations["choose_line_api_shopping_lines_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shopping/extras": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Extra */
-        post: operations["add_extra_api_shopping_extras_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shopping/extras/{extra_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Extra */
-        delete: operations["remove_extra_api_shopping_extras__extra_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shopping/send": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send Shopping
-         * @description Sends the lines to buy, with the amount texts the sender saw, and deletes the list once Bring! has them.
-         */
-        post: operations["send_shopping_api_shopping_send_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/suggestions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Suggestions */
-        get: operations["suggestions_api_suggestions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/use-up": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Use Up */
-        get: operations["use_up_api_use_up_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ingredient-names": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Ingredient Names
-         * @description Ingredient names of the collection containing `q`, those starting with it first: so people type the words the
-         *     recipes use.
-         */
-        get: operations["ingredient_names_api_ingredient_names_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/use-up/swissmilk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Search */
-        get: operations["search_api_use_up_swissmilk_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/use-up/swissmilk/photo/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Photo
-         * @description Only photos a search handed out, so this is never a way to fetch anything else.
-         */
-        get: operations["photo_api_use_up_swissmilk_photo__key__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbound": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Receive Mail
-         * @description Called by the Cloudflare Email Worker with the raw mail; protected by a shared secret, not a login.
-         */
-        post: operations["receive_mail_api_inbound_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbox": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Items */
-        get: operations["list_items_api_inbox_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbox/count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Count Items */
-        get: operations["count_items_api_inbox_count_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbox/{item_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Item */
-        get: operations["read_item_api_inbox__item_id__get"];
-        put?: never;
-        post?: never;
-        /** Discard Item */
-        delete: operations["discard_item_api_inbox__item_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbox/urls": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add Url
-         * @description A link found while browsing. A parent's paste is the release: it is processed right away.
-         */
-        post: operations["add_url_api_inbox_urls_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbox/scans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add Scan
-         * @description Photos of one recipe taken in the app (the back of a pack, a cookbook page). Kept as a mail with the photos
-         *     attached, so it is processed and shown like one. A parent's scan is the release: it is read right away.
-         */
-        post: operations["add_scan_api_inbox_scans_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbox/texts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add Text
-         * @description A recipe's text pasted in (a Facebook post's caption), with the link it came from. Kept as a mail with only
-         *     that text, so it is processed and shown like one; the link is never fetched (Facebook shows nothing without a
-         *     login), only kept as the source. A parent's paste is the release: it is read right away.
-         */
-        post: operations["add_text_api_inbox_texts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbox/{item_id}/process": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Process Item
-         * @description The release: only now is the mail read, are links fetched and may the AI see it.
-         */
-        post: operations["process_item_api_inbox__item_id__process_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbox/{item_id}/attachments/{index}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Attachment
-         * @description One image of a mail, decoded because a person opened it (no AI, nothing leaves the NAS).
-         */
-        get: operations["read_attachment_api_inbox__item_id__attachments__index__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbox/{item_id}/attachments/{index}/thumb": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Thumbnail */
-        get: operations["read_thumbnail_api_inbox__item_id__attachments__index__thumb_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inbox/{item_id}/raw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Raw
-         * @description The mail as it arrived (part of the original of an imported recipe).
-         */
-        get: operations["read_raw_api_inbox__item_id__raw_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Ai Status */
-        get: operations["ai_status_api_ai_status_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/usage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Ai Usage
-         * @description AI calls this month per person, and all calls ever (the costs themselves are in Infomaniak's manager).
-         */
-        get: operations["ai_usage_api_ai_usage_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
+        delete: operations["delete_user"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1005,8 +998,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
-        get: operations["health_health_get"];
+        get: operations["health"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1019,850 +1011,531 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AiStatusOut */
         AiStatusOut: {
-            /** Enabled */
-            enabled: boolean;
-            /** Calls Left This Hour */
+            /** Format: int64 */
             calls_left_this_hour: number;
+            enabled: boolean;
         };
-        /**
-         * AiUsageOut
-         * @description AI calls this month per person, and all calls ever.
-         */
         AiUsageOut: {
-            /** Month */
             month: components["schemas"]["AiUsageRow"][];
-            /** Total */
+            /** Format: int64 */
             total: number;
         };
-        /** AiUsageRow */
         AiUsageRow: {
-            /** User Name */
-            user_name: string;
-            /** Calls */
+            /** Format: int64 */
             calls: number;
+            user_name: string;
         };
-        /**
-         * Attachment
-         * @description A part of a mail, from its MIME structure (not decoded).
-         */
         Attachment: {
-            /** Index */
+            /** Format: int64 */
             index: number;
-            /** Name */
             name: string;
-            /** Type */
-            type: string;
-            /** Size */
+            /** Format: int64 */
             size: number;
+            type: string;
         };
-        /** Body_add_scan_api_inbox_scans_post */
         Body_add_scan_api_inbox_scans_post: {
-            /** Files */
             files: string[];
         };
-        /** Body_upload_photo_api_recipes__recipe_id__photo_post */
         Body_upload_photo_api_recipes__recipe_id__photo_post: {
-            /** File */
+            /** Format: binary */
             file: string;
         };
-        /** BringListIn */
         BringListIn: {
-            /** Uuid */
             uuid: string;
         };
-        /** BringListOut */
         BringListOut: {
-            /** Uuid */
-            uuid: string;
-            /** Name */
             name: string;
+            uuid: string;
         };
-        /** BringListsOut */
         BringListsOut: {
-            /** Lists */
             lists: components["schemas"]["BringListOut"][];
         };
-        /** BringLoginIn */
         BringLoginIn: {
-            /** Email */
             email: string;
-            /** Password */
             password: string;
         };
-        /** BringOut */
         BringOut: {
-            /** Email */
             email: string | null;
-            /** List Uuid */
-            list_uuid: string | null;
-            /** List Name */
             list_name: string | null;
+            list_uuid: string | null;
         };
-        /** CategorizeIn */
         CategorizeIn: {
-            /** Recipe Id */
+            /** Format: int64 */
             recipe_id?: number | null;
         };
-        /** CategorizeLeft */
         CategorizeLeft: {
-            /** Remaining */
+            /** Format: int64 */
             remaining: number;
         };
-        /** CategorizeOut */
         CategorizeOut: {
-            /** Remaining */
-            remaining: number;
-            /** Categorized */
+            /** Format: int64 */
             categorized: number;
+            /** Format: int64 */
+            remaining: number;
         };
-        /** CloseIn */
         CloseIn: {
-            /**
-             * Start
-             * Format: date
-             */
+            /** Format: date */
             start: string;
         };
-        /** EntryIn */
-        EntryIn: {
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /**
-             * Slot
-             * @enum {string}
-             */
-            slot: "breakfast" | "snack" | "lunch" | "dinner";
-            /** Recipe Id */
-            recipe_id?: number | null;
-            /** Note */
-            note?: string | null;
-            /** People */
-            people?: number | null;
+        ConfigOut: {
+            /** @enum {string} */
+            default_language: "de" | "en";
         };
-        /** EntryOut */
-        EntryOut: {
-            /** Id */
-            id: number;
-            /**
-             * Date
-             * Format: date
-             */
+        Count_itemsResponse: {
+            /** Format: int64 */
+            waiting: number;
+        };
+        EntryIn: {
+            /** Format: date */
             date: string;
-            /**
-             * Slot
-             * @enum {string}
-             */
+            note?: string | null;
+            /** Format: double */
+            people?: number | null;
+            /** Format: int64 */
+            recipe_id?: number | null;
+            /** @enum {string} */
             slot: "breakfast" | "snack" | "lunch" | "dinner";
-            /** Position */
+        };
+        EntryOut: {
+            /** Format: date */
+            date: string;
+            eaten: boolean;
+            /** Format: int64 */
+            id: number;
+            note: string | null;
+            /** Format: double */
+            people: number | null;
+            /** Format: int64 */
             position: number;
             recipe: components["schemas"]["RecipeSummary"] | null;
-            /** Recipe Deleted */
             recipe_deleted: boolean;
-            /** Note */
-            note: string | null;
-            /** People */
-            people: number | null;
-            /** Eaten */
-            eaten: boolean;
+            /** @enum {string} */
+            slot: "breakfast" | "snack" | "lunch" | "dinner";
         };
-        /** EntryPatch */
         EntryPatch: {
-            /** Date */
+            /** Format: date */
             date?: string | null;
-            /** Slot */
-            slot?: ("breakfast" | "snack" | "lunch" | "dinner") | null;
-            /** Position */
-            position?: number | null;
-            /** People */
-            people?: number | null;
-            /** Note */
-            note?: string | null;
-            /** Eaten */
             eaten?: boolean | null;
+            note?: string | null;
+            /** Format: double */
+            people?: number | null;
+            /** Format: int64 */
+            position?: number | null;
+            /** @enum {string|null} */
+            slot?: "breakfast" | "snack" | "lunch" | "dinner" | null;
         };
-        /** FavoriteIn */
         FavoriteIn: {
-            /** Favorite */
             favorite: boolean;
         };
-        /** HTTPValidationError */
         HTTPValidationError: {
-            /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** InboxItemDetail */
+        HubLinkOut: {
+            login_url: string;
+            logout_url: string;
+        };
         InboxItemDetail: {
-            /** Id */
-            id: number;
-            kind: components["schemas"]["InboxKind"];
-            status: components["schemas"]["InboxStatus"];
-            /** User Name */
-            user_name: string | null;
-            /** From Addr */
-            from_addr: string;
-            /** Subject */
-            subject: string;
-            /** Url */
-            url: string | null;
-            /**
-             * Received At
-             * Format: date-time
-             */
-            received_at: string;
-            /** Attachments */
+            ai_raw: string | null;
             attachments: components["schemas"]["Attachment"][];
-            /** Error */
-            error: string | null;
-            /** Recipe Id */
-            recipe_id: number | null;
-            /** Draft */
             draft: {
                 [key: string]: unknown;
             } | null;
-            /** Ai Raw */
-            ai_raw: string | null;
-            /** Text */
-            text: string | null;
-        };
-        /** InboxItemOut */
-        InboxItemOut: {
-            /** Id */
-            id: number;
-            kind: components["schemas"]["InboxKind"];
-            status: components["schemas"]["InboxStatus"];
-            /** User Name */
-            user_name: string | null;
-            /** From Addr */
-            from_addr: string;
-            /** Subject */
-            subject: string;
-            /** Url */
-            url: string | null;
-            /**
-             * Received At
-             * Format: date-time
-             */
-            received_at: string;
-            /** Attachments */
-            attachments: components["schemas"]["Attachment"][];
-            /** Error */
             error: string | null;
-            /** Recipe Id */
-            recipe_id: number | null;
-        };
-        /**
-         * InboxKind
-         * @description How an inbox item came in. Stored as the word itself (a plain string column).
-         * @enum {string}
-         */
-        InboxKind: "mail" | "url" | "scan" | "text";
-        /**
-         * InboxStatus
-         * @description Where an inbox item is in its life; the moves between them are in app/inbox.py.
-         * @enum {string}
-         */
-        InboxStatus: "waiting" | "processing" | "draft" | "failed" | "done";
-        /** IngredientIn */
-        IngredientIn: {
-            /** Group */
-            group?: string | null;
-            /** Amount */
-            amount?: number | null;
-            /** Unit */
-            unit?: string | null;
-            /** Name */
-            name: string;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
-        };
-        /** IngredientOut */
-        IngredientOut: {
-            /** Id */
+            from_addr: string;
+            /** Format: int64 */
             id: number;
-            /** Group */
-            group: string | null;
-            /** Amount */
+            /** @enum {string} */
+            kind: "mail" | "url" | "scan" | "text";
+            /** Format: date-time */
+            received_at: string;
+            /** Format: int64 */
+            recipe_id: number | null;
+            /** @enum {string} */
+            status: "waiting" | "processing" | "draft" | "failed" | "done";
+            subject: string;
+            text: string | null;
+            url: string | null;
+            user_name: string | null;
+        };
+        InboxItemOut: {
+            attachments: components["schemas"]["Attachment"][];
+            error: string | null;
+            from_addr: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "mail" | "url" | "scan" | "text";
+            /** Format: date-time */
+            received_at: string;
+            /** Format: int64 */
+            recipe_id: number | null;
+            /** @enum {string} */
+            status: "waiting" | "processing" | "draft" | "failed" | "done";
+            subject: string;
+            url: string | null;
+            user_name: string | null;
+        };
+        IngredientIn: {
+            /** Format: double */
+            amount?: number | null;
+            group?: string | null;
+            name: string;
+            /** @default  */
+            note: string;
+            unit?: string | null;
+        };
+        IngredientOut: {
+            /** Format: double */
             amount: number | null;
-            /** Unit */
-            unit: string | null;
-            /** Name */
+            group: string | null;
+            /** Format: int64 */
+            id: number;
             name: string;
-            /** Note */
             note: string;
-            /** Scaled Amount */
+            /** Format: double */
             scaled_amount: number | null;
+            unit: string | null;
         };
-        /**
-         * Original
-         * @description A recipe's text before an AI translation (amounts and units never change in one).
-         */
         Original: {
-            /**
-             * Title
-             * @default
-             */
-            title: string;
-            /**
-             * Ingredients
-             * @default []
-             */
             ingredients: components["schemas"]["OriginalIngredient"][];
-            /**
-             * Steps
-             * @default []
-             */
-            steps: string[];
-            /**
-             * Notes
-             * @default
-             */
+            /** @enum {string|null} */
+            language?: "de" | "en" | null;
             notes: string;
-            /**
-             * Tags
-             * @default []
-             */
+            steps: string[];
             tags: string[];
-            /** Language */
-            language?: ("de" | "en") | null;
+            title: string;
         };
-        /** OriginalIngredient */
         OriginalIngredient: {
-            /**
-             * Name
-             * @default
-             */
             name: string;
-            /**
-             * Note
-             * @default
-             */
             note: string;
         };
-        /** PlannedOut */
         PlannedOut: {
-            /**
-             * Date
-             * Format: date
-             */
+            /** Format: date */
             date: string;
-            /**
-             * Slot
-             * @enum {string}
-             */
+            /** @enum {string} */
             slot: "breakfast" | "snack" | "lunch" | "dinner";
         };
-        /** RatingIn */
         RatingIn: {
-            /** Stars */
+            /** Format: int64 */
             stars: number | null;
         };
-        /** RatingOut */
         RatingOut: {
-            /** User Id */
-            user_id: number;
-            /** Name */
             name: string;
-            /** Stars */
+            /** Format: int64 */
             stars: number;
+            /** Format: int64 */
+            user_id: number;
         };
-        /** RecipeIn */
+        Receive_mailResponse: {
+            /** Format: int64 */
+            id?: number;
+            status: string;
+        };
         RecipeIn: {
-            /** Title */
-            title: string;
-            /** Servings */
-            servings: number;
-            /** Servings Unit */
-            servings_unit?: string | null;
-            /** Prep Minutes */
-            prep_minutes?: number | null;
-            /** Cook Minutes */
-            cook_minutes?: number | null;
-            /**
-             * Ingredients
-             * @default []
-             */
-            ingredients: components["schemas"]["IngredientIn"][];
-            /**
-             * Steps
-             * @default []
-             */
-            steps: string[];
-            /**
-             * Tags
-             * @default []
-             */
-            tags: string[];
-            /**
-             * Categories
-             * @default []
-             */
+            /** @default [] */
             categories: ("breakfast" | "apero" | "starter" | "soup" | "salad" | "main" | "side" | "dessert" | "baking" | "snack")[];
-            /**
-             * Notes
-             * @default
-             */
+            /** Format: int64 */
+            cook_minutes?: number | null;
+            /** Format: int64 */
+            inbox_item_id?: number | null;
+            /** @default [] */
+            ingredients: components["schemas"]["IngredientIn"][];
+            /** @enum {string|null} */
+            language?: "de" | "en" | null;
+            /** @default  */
             notes: string;
+            /** Format: int64 */
+            prep_minutes?: number | null;
+            /** Format: double */
+            servings: number;
+            servings_unit?: string | null;
             /**
-             * Source Kind
              * @default manual
              * @enum {string}
              */
             source_kind: "manual" | "url" | "mail" | "scan" | "text";
-            /** Source Url */
             source_url?: string | null;
-            /** Language */
-            language?: ("de" | "en") | null;
-            /** Inbox Item Id */
-            inbox_item_id?: number | null;
-        };
-        /** RecipeOut */
-        RecipeOut: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            /** Photo Url */
-            photo_url: string | null;
-            /** Tags */
-            tags: string[];
-            /** Categories */
-            categories: ("breakfast" | "apero" | "starter" | "soup" | "salad" | "main" | "side" | "dessert" | "baking" | "snack")[];
-            /** Servings */
-            servings: number;
-            /** Servings Unit */
-            servings_unit: string | null;
-            /** Total Minutes */
-            total_minutes: number | null;
-            /** Rating Avg */
-            rating_avg: number | null;
-            /** Rating Count */
-            rating_count: number;
-            /** My Rating */
-            my_rating: number | null;
-            /** My Favorite */
-            my_favorite: boolean;
-            /** Favorite Count */
-            favorite_count: number;
-            /** Last Eaten */
-            last_eaten: string | null;
-            /** Times Eaten */
-            times_eaten: number;
-            /** Prep Minutes */
-            prep_minutes: number | null;
-            /** Cook Minutes */
-            cook_minutes: number | null;
-            /** Steps */
+            /** @default [] */
             steps: string[];
-            /** Notes */
-            notes: string;
-            /**
-             * Source Kind
-             * @enum {string}
-             */
-            source_kind: "manual" | "url" | "mail" | "scan" | "text";
-            /** Source Url */
-            source_url: string | null;
-            /** Language */
-            language: ("de" | "en") | null;
-            /** Created By Name */
-            created_by_name: string | null;
-            /** Deleted */
-            deleted: boolean;
-            /** Ingredients */
-            ingredients: components["schemas"]["IngredientOut"][];
-            /** Ratings */
-            ratings: components["schemas"]["RatingOut"][];
-            /** People */
-            people: number | null;
-            /** Factor */
-            factor: number;
-            /** Inbox Item Id */
-            inbox_item_id: number | null;
-            source_mail: components["schemas"]["SourceMail"] | null;
-            original: components["schemas"]["Original"] | null;
-            /** Translate Into */
-            translate_into: ("de" | "en") | null;
-        };
-        /** RecipeSummary */
-        RecipeSummary: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            /** Photo Url */
-            photo_url: string | null;
-            /** Tags */
+            /** @default [] */
             tags: string[];
-            /** Categories */
+            title: string;
+        };
+        RecipeOut: {
             categories: ("breakfast" | "apero" | "starter" | "soup" | "salad" | "main" | "side" | "dessert" | "baking" | "snack")[];
-            /** Servings */
-            servings: number;
-            /** Servings Unit */
-            servings_unit: string | null;
-            /** Total Minutes */
-            total_minutes: number | null;
-            /** Rating Avg */
-            rating_avg: number | null;
-            /** Rating Count */
-            rating_count: number;
-            /** My Rating */
-            my_rating: number | null;
-            /** My Favorite */
-            my_favorite: boolean;
-            /** Favorite Count */
+            /** Format: int64 */
+            cook_minutes: number | null;
+            created_by_name: string | null;
+            deleted: boolean;
+            /** Format: double */
+            factor: number;
+            /** Format: int64 */
             favorite_count: number;
-            /** Last Eaten */
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            inbox_item_id: number | null;
+            ingredients: components["schemas"]["IngredientOut"][];
+            /** @enum {string|null} */
+            language: "de" | "en" | null;
+            /** Format: date */
             last_eaten: string | null;
-            /** Times Eaten */
+            my_favorite: boolean;
+            /** Format: int64 */
+            my_rating: number | null;
+            notes: string;
+            original: components["schemas"]["Original"] | null;
+            /** Format: double */
+            people: number | null;
+            photo_url: string | null;
+            /** Format: int64 */
+            prep_minutes: number | null;
+            /** Format: double */
+            rating_avg: number | null;
+            /** Format: int64 */
+            rating_count: number;
+            ratings: components["schemas"]["RatingOut"][];
+            /** Format: double */
+            servings: number;
+            servings_unit: string | null;
+            /** @enum {string} */
+            source_kind: "manual" | "url" | "mail" | "scan" | "text";
+            source_mail: components["schemas"]["SourceMail"] | null;
+            source_url: string | null;
+            steps: string[];
+            tags: string[];
+            /** Format: int64 */
             times_eaten: number;
+            title: string;
+            /** Format: int64 */
+            total_minutes: number | null;
+            /** @enum {string|null} */
+            translate_into: "de" | "en" | null;
         };
-        /** SettingsOut */
+        RecipeSummary: {
+            categories: ("breakfast" | "apero" | "starter" | "soup" | "salad" | "main" | "side" | "dessert" | "baking" | "snack")[];
+            /** Format: int64 */
+            favorite_count: number;
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            last_eaten: string | null;
+            my_favorite: boolean;
+            /** Format: int64 */
+            my_rating: number | null;
+            photo_url: string | null;
+            /** Format: double */
+            rating_avg: number | null;
+            /** Format: int64 */
+            rating_count: number;
+            /** Format: double */
+            servings: number;
+            servings_unit: string | null;
+            tags: string[];
+            /** Format: int64 */
+            times_eaten: number;
+            title: string;
+            /** Format: int64 */
+            total_minutes: number | null;
+        };
         SettingsOut: {
-            /** Family Size */
+            /** Format: int64 */
             family_size: number;
-            /** Week Start */
-            week_start: number;
-            /** Staples */
             staples: string[];
+            /** Format: int64 */
+            week_start: number;
         };
-        /** SettingsPatch */
         SettingsPatch: {
-            /** Family Size */
+            /** Format: int64 */
             family_size?: number | null;
-            /** Week Start */
-            week_start?: number | null;
-            /** Staples */
             staples?: string[] | null;
+            /** Format: int64 */
+            week_start?: number | null;
         };
-        /** ShoppingAmountOut */
         ShoppingAmountOut: {
-            /** Amount */
+            /** Format: double */
             amount: number;
-            /** Unit */
             unit: string | null;
         };
-        /** ShoppingChoiceIn */
         ShoppingChoiceIn: {
-            /** Key */
-            key: string;
-            /** Buy */
             buy: boolean | null;
-        };
-        /** ShoppingExtraIn */
-        ShoppingExtraIn: {
-            /** Name */
-            name: string;
-            /**
-             * Amount
-             * @default
-             */
-            amount: string;
-        };
-        /** ShoppingExtraOut */
-        ShoppingExtraOut: {
-            /** Id */
-            id: number;
-            /** Name */
-            name: string;
-            /** Amount */
-            amount: string;
-        };
-        /** ShoppingLineOut */
-        ShoppingLineOut: {
-            /** Key */
             key: string;
-            /** Name */
+        };
+        ShoppingExtraIn: {
+            /** @default  */
+            amount: string;
             name: string;
-            /** Amounts */
+        };
+        ShoppingExtraOut: {
+            amount: string;
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        ShoppingLineOut: {
             amounts: components["schemas"]["ShoppingAmountOut"][];
-            /** Extras */
-            extras: string[];
-            /** Meals */
-            meals: string[];
-            /** Staple */
-            staple: boolean;
-            /** Details */
-            details: string[];
-            /** Buy */
             buy: boolean;
+            details: string[];
+            extras: string[];
+            key: string;
+            meals: string[];
+            name: string;
+            staple: boolean;
         };
-        /** ShoppingMealOut */
         ShoppingMealOut: {
-            /** Entry Id */
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
             entry_id: number;
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /**
-             * Slot
-             * @enum {string}
-             */
-            slot: "breakfast" | "snack" | "lunch" | "dinner";
-            /** Title */
-            title: string;
-            /** People */
+            /** Format: double */
             people: number | null;
-            /** Ticked */
-            ticked: boolean;
-        };
-        /** ShoppingNoteOut */
-        ShoppingNoteOut: {
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /**
-             * Slot
-             * @enum {string}
-             */
+            /** @enum {string} */
             slot: "breakfast" | "snack" | "lunch" | "dinner";
-            /** Note */
+            ticked: boolean;
+            title: string;
+        };
+        ShoppingNoteOut: {
+            /** Format: date */
+            date: string;
             note: string;
+            /** @enum {string} */
+            slot: "breakfast" | "snack" | "lunch" | "dinner";
         };
-        /** ShoppingOut */
         ShoppingOut: {
-            /**
-             * Week Start
-             * Format: date
-             */
-            week_start: string;
-            /**
-             * Week End
-             * Format: date
-             */
-            week_end: string;
-            /** Started By */
-            started_by: string | null;
-            /** Changed By */
-            changed_by: string | null;
-            /**
-             * Changed At
-             * Format: date-time
-             */
+            /** Format: date-time */
             changed_at: string;
-            /** Meals */
-            meals: components["schemas"]["ShoppingMealOut"][];
-            /** Notes */
-            notes: components["schemas"]["ShoppingNoteOut"][];
-            /** Lines */
-            lines: components["schemas"]["ShoppingLineOut"][];
-            /** Extras */
+            changed_by: string | null;
             extras: components["schemas"]["ShoppingExtraOut"][];
-            /** Version */
+            lines: components["schemas"]["ShoppingLineOut"][];
+            meals: components["schemas"]["ShoppingMealOut"][];
+            notes: components["schemas"]["ShoppingNoteOut"][];
+            started_by: string | null;
             version: string;
+            /** Format: date */
+            week_end: string;
+            /** Format: date */
+            week_start: string;
         };
-        /** ShoppingSendIn */
         ShoppingSendIn: {
-            /** Version */
-            version: string;
-            /** Specs */
             specs: {
                 [key: string]: string;
             };
+            version: string;
         };
-        /** ShoppingSentOut */
         ShoppingSentOut: {
-            /** Sent */
-            sent: number;
-            /** Kept */
             kept: boolean;
+            /** Format: int64 */
+            sent: number;
         };
-        /** ShoppingStartIn */
         ShoppingStartIn: {
-            /**
-             * Week Start
-             * Format: date
-             */
-            week_start: string;
-            /**
-             * Replace
-             * @default false
-             */
+            /** @default false */
             replace: boolean;
+            /** Format: date */
+            week_start: string;
         };
-        /** ShoppingStateOut */
         ShoppingStateOut: {
             list: components["schemas"]["ShoppingOut"] | null;
         };
-        /** ShoppingTickIn */
         ShoppingTickIn: {
-            /** Ticked */
             ticked: boolean;
         };
-        /**
-         * SourceMail
-         * @description The mail or pasted link a recipe was saved from: who sent it, and when.
-         */
         SourceMail: {
-            /** Id */
+            /** Format: int64 */
             id: number;
-            kind: components["schemas"]["InboxKind"];
-            /** User Name */
-            user_name: string | null;
-            /**
-             * Received At
-             * Format: date-time
-             */
+            /** @enum {string} */
+            kind: "mail" | "url" | "scan" | "text";
+            /** Format: date-time */
             received_at: string;
+            user_name: string | null;
         };
-        /**
-         * SwissmilkResult
-         * @description A Swissmilk recipe for what's at home: its photo comes through the app, never from Swissmilk directly.
-         */
         SwissmilkResult: {
-            /** Title */
-            title: string;
-            /** Url */
-            url: string;
-            /** Photo */
-            photo: string | null;
-            /** Used */
-            used: string[];
-            /** Missing */
             missing: string[];
-            /** Recipe Id */
+            photo: string | null;
+            /** Format: int64 */
             recipe_id: number | null;
-            /** Waiting */
+            title: string;
+            url: string;
+            used: string[];
             waiting: boolean;
         };
-        /** TagCount */
         TagCount: {
-            /** Name */
-            name: string;
-            /** Count */
+            /** Format: int64 */
             count: number;
+            name: string;
         };
-        /**
-         * TextIn
-         * @description A recipe's text pasted in (a Facebook post's caption), with where it came from.
-         */
         TextIn: {
-            /** Text */
             text: string;
-            /** Url */
             url?: string | null;
         };
-        /** UrlIn */
         UrlIn: {
-            /** Url */
             url: string;
         };
-        /**
-         * UseUpOut
-         * @description A recipe for what's at home: which typed ingredients it uses, and what's missing (neither typed nor a basic).
-         */
         UseUpOut: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            /** Photo Url */
-            photo_url: string | null;
-            /** Tags */
-            tags: string[];
-            /** Categories */
             categories: ("breakfast" | "apero" | "starter" | "soup" | "salad" | "main" | "side" | "dessert" | "baking" | "snack")[];
-            /** Servings */
-            servings: number;
-            /** Servings Unit */
-            servings_unit: string | null;
-            /** Total Minutes */
-            total_minutes: number | null;
-            /** Rating Avg */
-            rating_avg: number | null;
-            /** Rating Count */
-            rating_count: number;
-            /** My Rating */
-            my_rating: number | null;
-            /** My Favorite */
-            my_favorite: boolean;
-            /** Favorite Count */
+            /** Format: int64 */
             favorite_count: number;
-            /** Last Eaten */
-            last_eaten: string | null;
-            /** Times Eaten */
-            times_eaten: number;
-            /** Used */
-            used: string[];
-            /** Missing */
-            missing: string[];
-        };
-        /** UserOut */
-        UserOut: {
-            /** Id */
+            /** Format: int64 */
             id: number;
-            /** Name */
+            /** Format: date */
+            last_eaten: string | null;
+            missing: string[];
+            my_favorite: boolean;
+            /** Format: int64 */
+            my_rating: number | null;
+            photo_url: string | null;
+            /** Format: double */
+            rating_avg: number | null;
+            /** Format: int64 */
+            rating_count: number;
+            /** Format: double */
+            servings: number;
+            servings_unit: string | null;
+            tags: string[];
+            /** Format: int64 */
+            times_eaten: number;
+            title: string;
+            /** Format: int64 */
+            total_minutes: number | null;
+            used: string[];
+        };
+        UserOut: {
+            email: string | null;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            language: "de" | "en";
+            language_chosen: boolean;
             name: string;
             role: components["schemas"]["UserRole"];
-            /**
-             * Language
-             * @enum {string}
-             */
-            language: "de" | "en";
-            /** Language Chosen */
-            language_chosen: boolean;
-            /** Theme */
             theme: string;
-            /** Email */
-            email: string | null;
         };
         /**
          * UserRole
          * @enum {string}
          */
         UserRole: "PARENT" | "CHILD";
-        /** ValidationError */
         ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
             ctx?: Record<string, never>;
+            input?: unknown;
+            loc: (string | number)[];
+            msg: string;
+            type: string;
         };
-        /** WeekOut */
         WeekOut: {
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /**
-             * End
-             * Format: date
-             */
-            end: string;
-            /** Days */
-            days: string[];
-            /**
-             * Today
-             * Format: date
-             */
-            today: string;
-            /** Entries */
-            entries: components["schemas"]["EntryOut"][];
-            /** Closed */
             closed: boolean;
-            /** Previous Needs Closing */
-            previous_needs_closing: boolean;
-            /** Planned Slots */
+            days: string[];
+            /** Format: date */
+            end: string;
+            entries: components["schemas"]["EntryOut"][];
+            /** Format: int64 */
             planned_slots: number;
-            /** Total Slots */
+            previous_needs_closing: boolean;
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            today: string;
+            /** Format: int64 */
             total_slots: number;
         };
     };
@@ -1874,7 +1547,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    public_config_api_config_get: {
+    ai_status: {
         parameters: {
             query?: never;
             header?: never;
@@ -1883,18 +1556,27 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AiStatusOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
-    hub_link_api_hub_get: {
+    ai_usage: {
         parameters: {
             query?: never;
             header?: never;
@@ -1903,18 +1585,27 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AiUsageOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
-    me_api_me_get: {
+    read_bring: {
         parameters: {
             query?: never;
             header?: never;
@@ -1923,18 +1614,27 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["BringOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
-    list_users_api_users_get: {
+    bring_logout: {
         parameters: {
             query?: never;
             header?: never;
@@ -1943,57 +1643,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserOut"][];
-                };
-            };
-        };
-    };
-    removed_users_api_users_removed_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserOut"][];
-                };
-            };
-        };
-    };
-    delete_user_api_users__user_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
+            /** @description No Content */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2003,27 +1661,7 @@ export interface operations {
             };
         };
     };
-    read_settings_api_settings_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsOut"];
-                };
-            };
-        };
-    };
-    update_settings_api_settings_patch: {
+    choose_bring_list: {
         parameters: {
             query?: never;
             header?: never;
@@ -2032,21 +1670,21 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SettingsPatch"];
+                "application/json": components["schemas"]["BringListIn"];
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsOut"];
+                    "application/json": components["schemas"]["BringOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2056,7 +1694,7 @@ export interface operations {
             };
         };
     };
-    categorize_left_api_recipes_categorize_get: {
+    bring_lists: {
         parameters: {
             query?: never;
             header?: never;
@@ -2065,41 +1703,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CategorizeLeft"];
+                    "application/json": components["schemas"]["BringListsOut"];
                 };
             };
-        };
-    };
-    categorize_api_recipes_categorize_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CategorizeIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CategorizeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2109,31 +1723,59 @@ export interface operations {
             };
         };
     };
-    list_recipes_api_recipes_get: {
+    bring_login: {
         parameters: {
-            query?: {
-                q?: string;
-                tag?: string;
-                category?: string;
-                favorites?: string;
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BringLoginIn"];
             };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BringListsOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_config: {
+        parameters: {
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RecipeSummary"][];
+                    "application/json": components["schemas"]["ConfigOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2143,7 +1785,129 @@ export interface operations {
             };
         };
     };
-    create_recipe_api_recipes_post: {
+    hub_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLinkOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_mail: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Inbound-Secret"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "message/rfc822": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receive_mailResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxItemOut"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Count_itemsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_scan: {
         parameters: {
             query?: never;
             header?: never;
@@ -2152,21 +1916,21 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RecipeIn"];
+                "multipart/form-data": components["schemas"]["Body_add_scan_api_inbox_scans_post"];
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description Created */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RecipeOut"];
+                    "application/json": components["schemas"]["InboxItemOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2176,286 +1940,44 @@ export interface operations {
             };
         };
     };
-    read_recipe_api_recipes__recipe_id__get: {
-        parameters: {
-            query?: {
-                people?: number | null;
-            };
-            header?: never;
-            path: {
-                recipe_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecipeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_recipe_api_recipes__recipe_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                recipe_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecipeIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecipeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_recipe_api_recipes__recipe_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                recipe_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_tags_api_tags_get: {
+    add_text: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextIn"];
+            };
+        };
         responses: {
-            /** @description Successful Response */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TagCount"][];
+                    "application/json": components["schemas"]["InboxItemOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
-    list_units_api_units_get: {
+    add_url: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    rate_recipe_api_recipes__recipe_id__rating_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                recipe_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RatingIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecipeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    favorite_recipe_api_recipes__recipe_id__favorite_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                recipe_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FavoriteIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecipeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    upload_photo_api_recipes__recipe_id__photo_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                recipe_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_upload_photo_api_recipes__recipe_id__photo_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecipeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_photo_api_recipes__recipe_id__photo_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                recipe_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecipeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    photo_from_link_api_recipes__recipe_id__photo_url_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                recipe_id: number;
-            };
             cookie?: never;
         };
         requestBody: {
@@ -2464,17 +1986,17 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RecipeOut"];
+                    "application/json": components["schemas"]["InboxItemOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2484,7 +2006,253 @@ export interface operations {
             };
         };
     };
-    read_photo_api_photos__name__get: {
+    read_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxItemDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_attachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": unknown;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_thumbnail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The thumbnail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    process_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxItemOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_raw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "message/rfc822": unknown;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ingredient_names: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_photo: {
         parameters: {
             query?: {
                 size?: "full" | "card";
@@ -2497,17 +2265,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description The photo */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "image/jpeg": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2517,41 +2285,10 @@ export interface operations {
             };
         };
     };
-    translate_recipe_api_recipes__recipe_id__translate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                recipe_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecipeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_week_api_plan_get: {
+    read_week: {
         parameters: {
             query?: {
-                start?: string | null;
+                start?: string;
             };
             header?: never;
             path?: never;
@@ -2559,7 +2296,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2568,8 +2305,8 @@ export interface operations {
                     "application/json": components["schemas"]["WeekOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2579,7 +2316,40 @@ export interface operations {
             };
         };
     };
-    add_entry_api_plan_entries_post: {
+    close_week: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_entry: {
         parameters: {
             query?: never;
             header?: never;
@@ -2592,7 +2362,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description Created */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -2601,8 +2371,8 @@ export interface operations {
                     "application/json": components["schemas"]["EntryOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2612,7 +2382,7 @@ export interface operations {
             };
         };
     };
-    delete_entry_api_plan_entries__entry_id__delete: {
+    delete_entry: {
         parameters: {
             query?: never;
             header?: never;
@@ -2623,15 +2393,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description No Content */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2641,7 +2411,7 @@ export interface operations {
             };
         };
     };
-    update_entry_api_plan_entries__entry_id__patch: {
+    update_entry: {
         parameters: {
             query?: never;
             header?: never;
@@ -2656,7 +2426,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2665,8 +2435,8 @@ export interface operations {
                     "application/json": components["schemas"]["EntryOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2676,43 +2446,10 @@ export interface operations {
             };
         };
     };
-    close_week_api_plan_close_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CloseIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WeekOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    history_api_plan_history_get: {
+    history: {
         parameters: {
             query?: {
-                before?: string | null;
+                before?: string;
                 weeks?: number;
             };
             header?: never;
@@ -2721,7 +2458,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2730,8 +2467,8 @@ export interface operations {
                     "application/json": components["schemas"]["WeekOut"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2741,7 +2478,206 @@ export interface operations {
             };
         };
     };
-    recipe_history_api_recipes__recipe_id__history_get: {
+    list_recipes: {
+        parameters: {
+            query?: {
+                q?: string;
+                tag?: string;
+                /** @description One of the categories, none, or empty */
+                category?: string;
+                /** @description mine, any, or empty */
+                favorites?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeSummary"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_recipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    categorize_left: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorizeLeft"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    categorize: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategorizeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorizeOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_recipe: {
+        parameters: {
+            query?: {
+                people?: number;
+            };
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_recipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_recipe: {
         parameters: {
             query?: never;
             header?: never;
@@ -2752,7 +2688,71 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    favorite_recipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FavoriteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2761,8 +2761,8 @@ export interface operations {
                     "application/json": string[];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2772,7 +2772,42 @@ export interface operations {
             };
         };
     };
-    recipe_planned_api_recipes__recipe_id__planned_get: {
+    upload_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_photo_api_recipes__recipe_id__photo_post"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_photo: {
         parameters: {
             query?: never;
             header?: never;
@@ -2783,7 +2818,73 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    photo_from_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UrlIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_planned: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2792,8 +2893,8 @@ export interface operations {
                     "application/json": components["schemas"]["PlannedOut"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2803,27 +2904,73 @@ export interface operations {
             };
         };
     };
-    read_bring_api_bring_get: {
+    rate_recipe: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                recipe_id: number;
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingIn"];
+            };
+        };
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BringOut"];
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
-    bring_logout_api_bring_delete: {
+    translate_recipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_settings: {
         parameters: {
             query?: never;
             header?: never;
@@ -2832,16 +2979,27 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
-    bring_login_api_bring_login_post: {
+    update_settings: {
         parameters: {
             query?: never;
             header?: never;
@@ -2850,21 +3008,21 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BringLoginIn"];
+                "application/json": components["schemas"]["SettingsPatch"];
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BringListsOut"];
+                    "application/json": components["schemas"]["SettingsOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2874,7 +3032,7 @@ export interface operations {
             };
         };
     };
-    bring_lists_api_bring_lists_get: {
+    read_shopping: {
         parameters: {
             query?: never;
             header?: never;
@@ -2883,60 +3041,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BringListsOut"];
-                };
-            };
-        };
-    };
-    choose_bring_list_api_bring_list_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BringListIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BringOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_shopping_api_shopping_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2945,9 +3050,18 @@ export interface operations {
                     "application/json": components["schemas"]["ShoppingStateOut"];
                 };
             };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
-    start_shopping_api_shopping_post: {
+    start_shopping: {
         parameters: {
             query?: never;
             header?: never;
@@ -2960,7 +3074,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2969,8 +3083,8 @@ export interface operations {
                     "application/json": components["schemas"]["ShoppingOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2980,7 +3094,7 @@ export interface operations {
             };
         };
     };
-    discard_shopping_api_shopping_delete: {
+    discard_shopping: {
         parameters: {
             query?: never;
             header?: never;
@@ -2989,16 +3103,122 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description No Content */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
-    tick_meal_api_shopping_meals__entry_id__put: {
+    add_extra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingExtraIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_extra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extra_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_line: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingChoiceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tick_meal: {
         parameters: {
             query?: never;
             header?: never;
@@ -3013,7 +3233,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3022,8 +3242,8 @@ export interface operations {
                     "application/json": components["schemas"]["ShoppingOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3033,104 +3253,7 @@ export interface operations {
             };
         };
     };
-    choose_line_api_shopping_lines_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ShoppingChoiceIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShoppingOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_extra_api_shopping_extras_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ShoppingExtraIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShoppingOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_extra_api_shopping_extras__extra_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                extra_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShoppingOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    send_shopping_api_shopping_send_post: {
+    send_shopping: {
         parameters: {
             query?: never;
             header?: never;
@@ -3143,7 +3266,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3152,8 +3275,8 @@ export interface operations {
                     "application/json": components["schemas"]["ShoppingSentOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3163,13 +3286,13 @@ export interface operations {
             };
         };
     };
-    suggestions_api_suggestions_get: {
+    suggestions: {
         parameters: {
             query: {
                 tab: "favorites" | "long_ago" | "new" | "again";
                 q?: string;
                 tag?: string;
-                slot?: ("breakfast" | "snack" | "lunch" | "dinner") | null;
+                slot?: "breakfast" | "snack" | "lunch" | "dinner";
                 limit?: number;
             };
             header?: never;
@@ -3178,7 +3301,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3187,8 +3310,8 @@ export interface operations {
                     "application/json": components["schemas"]["RecipeSummary"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3198,29 +3321,26 @@ export interface operations {
             };
         };
     };
-    use_up_api_use_up_get: {
+    list_tags: {
         parameters: {
-            query?: {
-                have?: string[];
-                mode?: "use_up" | "cook_now";
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UseUpOut"][];
+                    "application/json": components["schemas"]["TagCount"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3230,18 +3350,16 @@ export interface operations {
             };
         };
     };
-    ingredient_names_api_ingredient_names_get: {
+    list_units: {
         parameters: {
-            query?: {
-                q?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3250,8 +3368,8 @@ export interface operations {
                     "application/json": string[];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3261,7 +3379,7 @@ export interface operations {
             };
         };
     };
-    search_api_use_up_swissmilk_get: {
+    use_up: {
         parameters: {
             query?: {
                 have?: string[];
@@ -3273,17 +3391,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SwissmilkResult"][];
+                    "application/json": components["schemas"]["UseUpOut"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3293,7 +3411,39 @@ export interface operations {
             };
         };
     };
-    photo_api_use_up_swissmilk_photo__key__get: {
+    swissmilk_search: {
+        parameters: {
+            query?: {
+                have?: string[];
+                mode?: "use_up" | "cook_now";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwissmilkResult"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    swissmilk_photo: {
         parameters: {
             query?: never;
             header?: never;
@@ -3304,17 +3454,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3324,7 +3472,7 @@ export interface operations {
             };
         };
     };
-    receive_mail_api_inbound_post: {
+    list_users: {
         parameters: {
             query?: never;
             header?: never;
@@ -3333,79 +3481,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["UserOut"][];
                 };
             };
-        };
-    };
-    list_items_api_inbox_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxItemOut"][];
-                };
-            };
-        };
-    };
-    count_items_api_inbox_count_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    read_item_api_inbox__item_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxItemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3415,26 +3501,55 @@ export interface operations {
             };
         };
     };
-    discard_item_api_inbox__item_id__delete: {
+    removed_users: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_user: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                item_id: number;
+                user_id: number;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description No Content */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3444,149 +3559,16 @@ export interface operations {
             };
         };
     };
-    add_url_api_inbox_urls_post: {
+    health: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UrlIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxItemOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_scan_api_inbox_scans_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_add_scan_api_inbox_scans_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxItemOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_text_api_inbox_texts_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TextIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxItemOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    process_item_api_inbox__item_id__process_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: number;
-            };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxItemOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_attachment_api_inbox__item_id__attachments__index__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: number;
-                index: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3595,136 +3577,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_thumbnail_api_inbox__item_id__attachments__index__thumb_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: number;
-                index: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_raw_api_inbox__item_id__raw_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ai_status_api_ai_status_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiStatusOut"];
-                };
-            };
-        };
-    };
-    ai_usage_api_ai_usage_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiUsageOut"];
-                };
-            };
-        };
-    };
-    health_health_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
         };

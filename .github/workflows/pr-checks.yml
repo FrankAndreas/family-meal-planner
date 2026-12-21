@@ -5,52 +5,40 @@ on:
   workflow_call:
 
 jobs:
-  backend:
-    name: Backend tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.14'
-          cache: 'pip'
-      - run: pip install -r backend/requirements.txt -r tests/requirements.txt
-      # The tests run the API in-process against a temporary SQLite database (see tests/conftest.py)
-      - run: pytest
-
   # Vet and tests run in the dev image, the same one scripts/go-dev.sh builds locally
   # (built with the GitHub Actions cache: a cold build takes about 15 minutes)
-  backend-go:
-    name: Go backend tests
+  backend:
+    name: Backend tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
-          context: backend-go
-          file: backend-go/dev.Dockerfile
+          context: backend
+          file: backend/dev.Dockerfile
           tags: meal-planner-go-dev
           load: true
           cache-from: type=gha,scope=go-dev
           cache-to: type=gha,mode=max,scope=go-dev
       # As the runner's user, not root, who may read and write everything: some tests take rights away
       - run: |
-          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/src -w /src/backend-go \
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/src -w /src/backend \
             -e HOME=/tmp -e GOCACHE=/tmp/go-build -e GOMODCACHE=/tmp/go-mod -e GOFLAGS=-buildvcs=false \
             meal-planner-go-dev sh -c 'go vet ./... && go test ./...'
       # The generated query code is committed: it must be what sqlc (the version the dev image pins) makes of the
       # queries now. Untracked files count as a difference too
       - run: |
-          docker run --rm -v "$PWD":/src -w /src/backend-go \
+          docker run --rm -v "$PWD":/src -w /src/backend \
             -e HOME=/tmp -e GOCACHE=/tmp/go-build -e GOMODCACHE=/tmp/go-mod -e GOFLAGS=-buildvcs=false \
             meal-planner-go-dev sqlc generate
-          git add --intent-to-add backend-go/internal/db/q
-          git diff --exit-code -- backend-go/internal/db/q
+          git add --intent-to-add backend/internal/db/q
+          git diff --exit-code -- backend/internal/db/q
 
 
-  # The NAS's update script with real containers of both backends: switching in both directions, undoing a broken
-  # update, recovering from a power cut, quiet nights (scripts/test-nas-update.sh, about 20 minutes in three parts)
+  # The NAS's update script with real containers of both backends (the Go one built here, the last Python image pulled
+  # from the registry, as the test script's default): switching in both directions, undoing a broken update, recovering
+  # from a power cut, quiet nights (scripts/test-nas-update.sh, about 20 minutes in three parts)
   nas-update:
     name: Update script (${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -64,15 +52,15 @@ jobs:
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
-          context: backend-go
-          tags: meal-planner-backend-go:nas-update
+          context: backend
+          tags: meal-planner-backend:nas-update
           load: true
           # Reads what the build on main left (ci-cd.yml); a pull request writes no cache of its own
-          cache-from: type=gha,scope=backend-go
+          cache-from: type=gha,scope=backend
       - run: scripts/test-nas-update.sh
         env:
           PART: ${{ matrix.part }}
-          GO_IMAGE: meal-planner-backend-go:nas-update
+          GO_IMAGE: meal-planner-backend:nas-update
 
   frontend:
     name: Frontend lint, type-check and build
@@ -112,34 +100,19 @@ jobs:
   # Browser tests: Playwright starts the family hub (the logins, from the hub's image), the backend (fresh SQLite
   # database) and the frontend itself (e2e/)
   e2e:
-    name: Browser tests (${{ matrix.backend }})
+    name: Browser tests
     runs-on: ubuntu-latest
-    # The same tests against both backends
-    strategy:
-      fail-fast: false
-      matrix:
-        backend: [python, go]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        if: matrix.backend == 'python'
-        with:
-          python-version: '3.14'
-          cache: 'pip'
-      - if: matrix.backend == 'python'
-        run: |
-          pip install -r backend/requirements.txt
       # The Go backend is built here (cgo, against libvips), as its Dockerfile does
       - uses: actions/setup-go@v7
-        if: matrix.backend == 'go'
         with:
-          go-version-file: backend-go/go.mod
-          cache-dependency-path: backend-go/go.sum
-      - if: matrix.backend == 'go'
-        run: |
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libvips-dev
-          cd backend-go && CGO_ENABLED=1 go build -o "$RUNNER_TEMP/meal-planner" ./cmd/meal-planner
+          cd backend && CGO_ENABLED=1 go build -o "$RUNNER_TEMP/meal-planner" ./cmd/meal-planner
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -157,14 +130,11 @@ jobs:
           cd ../e2e && npm ci
           npx playwright install --only-shell chromium
       - run: docker pull "${HUB_IMAGE:-ghcr.io/frankandreas/family-hub/backend:latest}"
-      - if: matrix.backend == 'python'
-        run: cd e2e && E2E_PYTHON=python npm test
-      - if: matrix.backend == 'go'
-        run: cd e2e && E2E_GO_BINARY="$RUNNER_TEMP/meal-planner" npm test
+      - run: cd e2e && E2E_GO_BINARY="$RUNNER_TEMP/meal-planner" npm test
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.backend }}
+          name: playwright-report
           path: e2e/playwright-report
           retention-days: 7
 

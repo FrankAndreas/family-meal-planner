@@ -6,7 +6,7 @@ export type InboxItem = Schemas['InboxItemOut'];
 export type InboxStatus = InboxItem['status'];
 export type Attachment = Schemas['Attachment'];
 
-// As the importer made it (jsonld.py, ai.py): never with a source_kind or an inbox item, maybe without times
+// As the importer made it (backend/internal/jsonld, backend/internal/ai): never with a source_kind or an inbox item, maybe without times
 export type Draft = Omit<Schemas['RecipeIn'], 'ingredients' | 'categories' | 'source_kind' | 'inbox_item_id'> & {
     // Missing in drafts made before there were categories
     categories?: Category[];

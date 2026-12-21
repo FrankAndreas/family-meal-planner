@@ -1,7 +1,7 @@
 import api from './api';
 import type { Schemas } from './apiTypes';
 
-// The modes of backend/app/use_up_api.py (the matching: use_up.py)
+// The modes of backend/internal/api/useup.go (the matching: backend/internal/useup)
 export type UseUpMode = 'use_up' | 'cook_now';
 
 export type UseUpResult = Schemas['UseUpOut'];
@@ -20,9 +20,9 @@ export interface UseUpState {
 }
 
 const KEY = 'meals.useUp';
-// The most ingredients one search takes (backend/app/use_up_api.py)
+// The most ingredients one search takes (backend/internal/api/useup.go)
 export const MAX_HAVE = 20;
-// "Jetzt kochen" shows recipes missing at most this many ingredients (MAX_MISSING in backend/app/use_up.py)
+// "Jetzt kochen" shows recipes missing at most this many ingredients (MaxMissing in backend/internal/useup)
 export const MAX_MISSING = 2;
 const EMPTY: UseUpState = { tab: 'search', have: [], mode: 'use_up' };
 
@@ -55,5 +55,5 @@ export const fetchSwissmilk = async (have: string[], mode: UseUpMode) =>
     (await api.get<SwissmilkResult[]>('/api/use-up/swissmilk', { params: { have, mode }, paramsSerializer: { indexes: null } }))
         .data;
 
-// The backend takes one Swissmilk search per person in this time (backend/app/swissmilk_api.py)
+// The backend takes one Swissmilk search per person in this time (backend/internal/api/swissmilk.go)
 export const SWISSMILK_GAP_MS = 5000;

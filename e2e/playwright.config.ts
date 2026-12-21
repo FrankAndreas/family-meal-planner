@@ -1,13 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
-import { HUB_OUTBOX, PYTHON as python } from './tests/helpers';
+import { HUB_OUTBOX } from './tests/helpers';
 
 // The tests start their own family hub (the hub's Docker image, HUB_IMAGE: logins and people, Admin PIN 1111), backend
 // (fresh SQLite database) and frontend on ports of their own, so a dev server on 8000/5173 and its data are never
-// touched. E2E_PYTHON: the Python with the backend's packages. HUB_IMAGE: the hub's image (default
-// ghcr.io/frankandreas/family-hub/backend:latest; `docker pull` it for a newer hub). The backend is the Python one; the Go
-// one instead with E2E_GO_BINARY (the path of a built meal-planner, as in CI) or E2E_GO_IMAGE (a backend-go image, built
-// locally, run like the hub: no Go or libvips on the host).
+// touched. HUB_IMAGE: the hub's image (default ghcr.io/frankandreas/family-hub/backend:latest; `docker pull` it for a
+// newer hub). The backend: E2E_GO_BINARY (the path of a built meal-planner, as in CI) or E2E_GO_IMAGE (the backend's
+// image, built locally from backend/, run like the hub: no Go or libvips on the host).
 export const BACKEND = 'http://localhost:8100';
 export const FRONTEND = 'http://localhost:3100';
 export const HUB = 'http://localhost:8130';
@@ -47,18 +46,19 @@ const backendEnv: Record<string, string> = {
     INFOMANIAK_AI_PRODUCT_ID: 'fake',
 };
 const goBinary = process.env.E2E_GO_BINARY ? path.resolve(process.env.E2E_GO_BINARY) : '';
-// The backend-go image sets this; a binary started here gets it too (libvips decodes only its safe formats)
+// The backend's image sets this; a binary started here gets it too (libvips decodes only its safe formats)
 if (goBinary) backendEnv.VIPS_BLOCK_UNTRUSTED = '1';
 const goImage = process.env.E2E_GO_IMAGE;
+if (!goBinary && !goImage) {
+    throw new Error('Set E2E_GO_IMAGE (docker build -t meal-planner-backend:e2e ../backend) or E2E_GO_BINARY (e2e/README.md)');
+}
 const backendContainer = 'meal-e2e-backend';
 const freshDatabase = `mkdir -p "${path.dirname(database)}" && rm -f "${database}"`;
 const backendCommand = goBinary
     ? `${freshDatabase} && exec "${goBinary}" serve --port 8100`
-    : goImage
-        ? `docker rm -f ${backendContainer} >/dev/null 2>&1; ${freshDatabase} && exec docker run --rm --name ${backendContainer} `
-            + `--network host --user "$(id -u):$(id -g)" -v "${path.dirname(database)}:${path.dirname(database)}" `
-            + Object.keys(backendEnv).map(name => `-e ${name} `).join('') + `${goImage} serve --port 8100`
-        : `${freshDatabase} && "${python}" -m uvicorn app.main:app --port 8100`;
+    : `docker rm -f ${backendContainer} >/dev/null 2>&1; ${freshDatabase} && exec docker run --rm --name ${backendContainer} `
+        + `--network host --user "$(id -u):$(id -g)" -v "${path.dirname(database)}:${path.dirname(database)}" `
+        + Object.keys(backendEnv).map(name => `-e ${name} `).join('') + `${goImage} serve --port 8100`;
 
 export default defineConfig({
     testDir: './tests',

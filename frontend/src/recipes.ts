@@ -2,7 +2,7 @@ import api from './api';
 import type { Schemas } from './apiTypes';
 import type { Category } from './categories';
 
-// The backend's bodies (backend/app/schemas.py), generated
+// The backend's bodies (backend/internal/api), generated
 export type RecipeSummary = Schemas['RecipeSummary'];
 export type Ingredient = Schemas['IngredientOut'];
 export type Recipe = Schemas['RecipeOut'];

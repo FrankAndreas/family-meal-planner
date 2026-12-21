@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createRecipe, login, newPerson } from './helpers';
 
-// The app's own Swissmilk answers are stood in for: the backend's way to Swissmilk is covered by pytest, and no
+// The app's own Swissmilk answers are stood in for: the backend's way to Swissmilk is covered by its Go tests, and no
 // test switch may point the real backend anywhere else (plan 2026-11-01-swissmilk-search, Global Constraints)
 const GRATIN = 'https://www.swissmilk.ch/de/rezepte-kochideen/rezepte/LM_div_0812_03/kartoffelgratin/';
 const SALAT = 'https://www.swissmilk.ch/de/rezepte-kochideen/rezepte/LM_div_1013_01/kartoffelsalat/';

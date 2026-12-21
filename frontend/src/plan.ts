@@ -50,7 +50,7 @@ export function saveSuggestionSlot(slot: Slot | null): void {
     }
 }
 
-// "2026-10-31" → its locale key under weekdays.* (Python numbering, 0 = Monday)
+// "2026-10-31" → its locale key under weekdays.* (0 = Monday)
 export const weekdayKey = (day: string) => WEEKDAYS[(parseISO(day).getDay() + 6) % 7];
 export const addDays = (day: string, days: number) => {
     const d = parseISO(day);

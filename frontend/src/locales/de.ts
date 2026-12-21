@@ -21,7 +21,7 @@ const de = {
         skipToContent: 'Zum Inhalt springen',
     },
     roles: { PARENT: 'Elternteil', CHILD: 'Kind' },
-    // In the order of Python's weekday numbers (0 = Monday): see WEEKDAYS in types.ts
+    // In the order of the backend's weekday numbers (0 = Monday): see WEEKDAYS in types.ts
     weekdays: {
         mon: 'Montag',
         tue: 'Dienstag',

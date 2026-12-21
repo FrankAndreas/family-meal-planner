@@ -106,7 +106,7 @@ export default function FamilySettings() {
                             values={settings.staples}
                             onChange={(staples) => change({ staples })}
                             label={t('settings.staples')}
-                            // As many as the server takes (backend/app/schemas.py SettingsPatch)
+                            // As many as the server takes (backend/internal/api/settings.go SettingsPatch)
                             max={50}
                         />
                         <p className="mt-1 text-xs text-muted">{t('settings.staplesHint')}</p>

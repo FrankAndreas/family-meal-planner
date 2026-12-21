@@ -46,8 +46,8 @@ German by default, English per person.
 **Family and costs**
 - One login for the family through the family hub (FrankAndreas/family-hub), with parent and child roles. Children
   plan, add and rate recipes; only parents process imports, use the AI, delete recipes and change settings.
-  Asking the hub comes from family-hub's client package (`family-hub-client`, pinned to a commit in
-  `backend/requirements.txt`); a login in its last week is renewed by one trip through the hub.
+  Asking the hub comes from family-hub's Go module (`github.com/frankandreas/family-hub/go`, its version in
+  `backend/go.mod`); a login in its last week is renewed by one trip through the hub.
 - AI calls are limited per person and hour, at most 10 pictures per call, and parents see each person's calls per
   month. Set a spending limit at Infomaniak as the outer limit.
 
@@ -58,7 +58,7 @@ German by default, English per person.
 
 ## Running it
 
-The app runs as two Docker containers (FastAPI backend with SQLite, nginx with the React frontend) on port 8085.
+The app runs as two Docker containers (Go backend with SQLite, nginx with the React frontend) on port 8085.
 Installation on a Synology NAS, HTTPS at home, recipe mails, the AI and automatic updates:
 [`README_DOCKER.md`](README_DOCKER.md).
 
@@ -68,9 +68,9 @@ implementation plans in [`docs/superpowers/plans/`](docs/superpowers/plans/), an
 
 ## Development
 
+The backend is Go (`backend/`) and runs in a Docker container: nothing to install but Docker and Node.
+
 ```bash
-python3 -m venv venv
-venv/bin/pip install -r backend/requirements.txt -r tests/requirements.txt
 scripts/dev-backend.sh                      # API on :8000, database in backend/data; logins from a family hub on :8086
 cd frontend && npm install && npm run dev   # app on :5173, /api forwarded to :8000
 git config core.hooksPath .githooks         # pre-commit: frontend type-check and lint when frontend files change
@@ -79,9 +79,9 @@ git config core.hooksPath .githooks         # pre-commit: frontend type-check an
 ## Tests
 
 ```bash
-venv/bin/pytest                                      # backend
+scripts/go-dev.sh go test ./...                      # backend (scripts/go-dev.sh sqlc generate after a query change)
 cd frontend && npm test && npm run lint && npm run build
-cd e2e && E2E_PYTHON=../venv/bin/python npm test     # browser tests, see e2e/README.md
+cd e2e && E2E_GO_IMAGE=meal-planner-backend:e2e npm test   # browser tests, see e2e/README.md
 cd cloudflare/email-worker && npm ci && npm test     # the mail worker
 ```
 

@@ -7,7 +7,7 @@ toolchain go1.27.5
 require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/mattn/go-sqlite3 v1.14.55
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.65.0
 	golang.org/x/text v0.45.0
 )
 

@@ -260,6 +260,7 @@ wait_healthy() {
     local deadline=$(( $(date +%s) + HEALTH_TIMEOUT )) late docker_says
     while true; do
         late=""
+        # shellcheck disable=SC2034  # read in functions that run later (shellcheck doesn't follow them)
         [ "$(date +%s)" -lt "$deadline" ] || late=yes
         docker_says=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$(container_of backend)" 2>/dev/null)
         status="backend: ${docker_says:-missing}"
@@ -558,6 +559,7 @@ finish_cut_off_update() {
     else
         read_marker "$STARTED"
         log "An update was cut off while the new version was being started: starting it and waiting for it"
+        # shellcheck disable=SC2034  # read in functions that run later (shellcheck doesn't follow them)
         if start_new_version && wait_healthy; then healthy=yes; fi
         find_containers    # they may have been made just now
         if [ -n "$healthy" ]; then
@@ -648,6 +650,7 @@ compose pull --quiet $APP_SERVICES >>"$LOG_FILE" 2>&1 || not_updating "docker pu
 changed=""
 needs_update backend "$backend_image" && changed="$changed backend"
 needs_update frontend "$frontend_image" && changed="$changed frontend"
+# shellcheck disable=SC2034  # read in functions that run later (shellcheck doesn't follow them)
 case "$changed" in *backend*) backend_changes=yes ;; *) backend_changes="" ;; esac
 
 # Back up the database: every night when it changed since the last backup, and always before an update

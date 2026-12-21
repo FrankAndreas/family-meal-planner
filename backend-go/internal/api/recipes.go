@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -423,6 +424,10 @@ func (s *server) recipeOut(ctx context.Context, tx *q.Queries, r q.Recipe, me in
 
 // originalOf reads a stored original as the schema does: what is missing is empty.
 func originalOf(text string) *Original {
+	// JSON null is what SQLAlchemy stores for none
+	if text == "null" {
+		return nil
+	}
 	var stored struct {
 		Title       string `json:"title"`
 		Ingredients []struct {
@@ -502,6 +507,17 @@ func queryError(name, pattern string) error {
 	return &apierr.Error{Status: http.StatusUnprocessableEntity, Detail: []apierr.ValidationItem{{
 		Type: "string_pattern_mismatch", Loc: []any{"query", name}, Msg: "String should match pattern '" + pattern + "'",
 	}}}
+}
+
+// finiteQuery refuses what a float parameter can be besides a number: NaN and ±Inf pass the schema's limits (every
+// comparison with NaN is false) but are no JSON; Python's 422 for a value out of range.
+func finiteQuery(name string, value float64) error {
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return &apierr.Error{Status: http.StatusUnprocessableEntity, Detail: []apierr.ValidationItem{{
+			Type: "greater_than", Loc: []any{"query", name}, Msg: "Input should be a finite number",
+		}}}
+	}
+	return nil
 }
 
 func (s *server) registerRecipes() {
@@ -591,6 +607,9 @@ func (s *server) registerRecipes() {
 		OperationID: "read_recipe", Method: http.MethodGet, Path: "/api/recipes/{recipe_id}", Tags: tags,
 		Summary: "Read Recipe",
 	}, func(ctx context.Context, in *readQuery) (*recipeOutput, error) {
+		if err := finiteQuery("people", in.People); err != nil {
+			return nil, err
+		}
 		tx := q.New(s.DB)
 		r, err := recipes.Get(ctx, tx, in.RecipeID, true)
 		if err != nil {

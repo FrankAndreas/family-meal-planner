@@ -82,7 +82,7 @@ func TestHeicAccepted(t *testing.T) {
 	w := apitest.New(t)
 	heic, err := apitest.HEIC(3000, 2000)
 	if err != nil {
-		t.Skipf("no HEIC encoder in this libvips: %v", err)
+		t.Fatalf("no HEIC encoder (libheif-plugin-x265 from dev.Dockerfile; CI and scripts/go-dev.sh have it): %v", err)
 	}
 	r := createRecipe(t, w, w.Admin, defaultTitle)
 	out := upload(w, w.Admin, r, heic, "IMG_1.HEIC", "image/heic")
@@ -98,7 +98,7 @@ func TestLargeHeicPhoto(t *testing.T) {
 	w := apitest.New(t)
 	heic, err := apitest.HEIC(8000, 6000)
 	if err != nil {
-		t.Skipf("no HEIC encoder in this libvips: %v", err)
+		t.Fatalf("no HEIC encoder (libheif-plugin-x265 from dev.Dockerfile; CI and scripts/go-dev.sh have it): %v", err)
 	}
 	r := createRecipe(t, w, w.Admin, defaultTitle)
 	out := upload(w, w.Admin, r, heic, "IMG_2.HEIC", "image/heic")

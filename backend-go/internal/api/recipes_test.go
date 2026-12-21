@@ -459,7 +459,8 @@ func TestApiOtherYieldUsesFamilySize(t *testing.T) {
 func TestApiPeopleRange(t *testing.T) {
 	w := apitest.New(t)
 	r := scalingRecipe(t, w)
-	for _, people := range []string{"0", "101", "-1", "x"} {
+	// NaN passes "over 0" and "up to 100" in Go (every comparison is false), and would break the answer's JSON
+	for _, people := range []string{"0", "101", "-1", "x", "nan", "NaN", "inf", "-inf", "+Inf", "Infinity", "1e999"} {
 		if got := w.Get(idPath(r, "?people="+people), w.Admin); got.StatusCode != 422 {
 			t.Errorf("people=%s: %d %s", people, got.StatusCode, w.Body(got))
 		}

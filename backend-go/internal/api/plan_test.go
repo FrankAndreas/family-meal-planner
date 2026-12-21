@@ -4,7 +4,9 @@ package api_test
 // moves it.
 
 import (
+	"encoding/json"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -324,5 +326,85 @@ func TestMovedEntryLeavesTheShoppingList(t *testing.T) {
 	w.WantStatus(w.Do("DELETE", entryPath(other), nil, w.Admin), 204)
 	if count() != 0 {
 		t.Fatalf("ticks after a delete: %d", count())
+	}
+}
+
+// Every date input is read as Python's date.fromisoformat does: YYYY-MM-DD, years 1 to 9999 (Go's parser takes year 0).
+func TestDatesAreReadAsPythonReadsThem(t *testing.T) {
+	w := newWorld(t)
+	r := createRecipe(t, w, w.Admin, defaultTitle)
+	entry := planEntry(t, w, w.Admin, "2026-10-31", "dinner", fields{"recipe_id": r["id"]})
+	inputs := map[string]func(day string) *http.Response{
+		"plan start": func(day string) *http.Response { return w.Get("/api/plan?start="+url.QueryEscape(day), w.Admin) },
+		"history":    func(day string) *http.Response { return w.Get("/api/plan/history?before="+url.QueryEscape(day), w.Admin) },
+		"add entry": func(day string) *http.Response {
+			return w.Do("POST", "/api/plan/entries", fields{"date": day, "slot": "dinner", "recipe_id": r["id"]}, w.Admin)
+		},
+		"patch entry": func(day string) *http.Response { return w.Do("PATCH", entryPath(entry), fields{"date": day}, w.Admin) },
+		"close week":  func(day string) *http.Response { return w.Do("POST", "/api/plan/close", fields{"start": day}, w.Admin) },
+		"start shopping": func(day string) *http.Response {
+			return w.Do("POST", "/api/shopping", fields{"week_start": day}, w.Admin)
+		},
+	}
+	for name, send := range inputs {
+		for _, day := range []string{"0000-01-01", "0000-12-31", "10000-01-01", "20261031", "2026-1-5", "2026-10-3", "2026-13-01", "2026-02-30", "+2026-10-31", "2026-10-31 ", "%202026-10-31", "2026/10/31", "２０２６-10-31"} {
+			if got := send(day); got.StatusCode != 422 {
+				t.Errorf("%s %q: %d %s", name, day, got.StatusCode, w.Body(got))
+			}
+		}
+	}
+	for name, send := range inputs {
+		// A good date is no 422 (other rules may still refuse it: a week not over, not a week's start)
+		if got := send("2026-11-03"); got.StatusCode == 422 {
+			t.Errorf("%s: a good date: %d %s", name, got.StatusCode, w.Body(got))
+		}
+	}
+}
+
+// The check is in the schema, so a date input added without it is found here.
+func TestEveryDateInputHasTheYearCheck(t *testing.T) {
+	w := newWorld(t)
+	var doc struct {
+		Paths map[string]map[string]struct {
+			Parameters []struct {
+				Name   string         `json:"name"`
+				Schema map[string]any `json:"schema"`
+			} `json:"parameters"`
+		} `json:"paths"`
+		Components struct {
+			Schemas map[string]struct {
+				Properties map[string]map[string]any `json:"properties"`
+			} `json:"schemas"`
+		} `json:"components"`
+	}
+	if err := json.Unmarshal([]byte(w.Body(w.Get("/openapi.json", w.Admin))), &doc); err != nil {
+		t.Fatal(err)
+	}
+	dates := 0
+	check := func(where string, schema map[string]any) {
+		if schema["format"] == "date" {
+			dates++
+			if schema["pattern"] == nil {
+				t.Errorf("%s: a date without the year check", where)
+			}
+		}
+	}
+	for path, methods := range doc.Paths {
+		for method, op := range methods {
+			for _, p := range op.Parameters {
+				check(method+" "+path+" "+p.Name, p.Schema)
+			}
+		}
+	}
+	for name, schema := range doc.Components.Schemas {
+		if !strings.HasSuffix(name, "In") && !strings.HasSuffix(name, "Patch") {
+			continue
+		}
+		for prop, s := range schema.Properties {
+			check(name+"."+prop, s)
+		}
+	}
+	if dates < 6 {
+		t.Fatalf("%d date inputs found", dates)
 	}
 }

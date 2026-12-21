@@ -288,7 +288,7 @@ var (
 )
 
 // yield is _yield: servings and the yield's unit.
-func yield(value any) (float64, *string) {
+func yield(value any) (servings float64, unit *string, isInt bool) {
 	values, isList := value.([]any)
 	if !isList {
 		values = []any{value}
@@ -315,11 +315,12 @@ func yield(value any) (float64, *string) {
 			unit = &u
 		}
 		if !(0 < amount && amount <= 100) {
-			amount = 4
+			// The default is the int 4 in Python, a yield's amount a float
+			return 4, unit, true
 		}
-		return amount, unit
+		return amount, unit, false
 	}
-	return 4, nil
+	return 4, nil, true
 }
 
 // asciiDigits turns decimal digits of any script into 0-9, as float() reads them.
@@ -515,7 +516,7 @@ func FromNode(node map[string]any, pageURL string) (recipes.Draft, bool) {
 	if text(node["name"]) == "" {
 		return recipes.Draft{}, false
 	}
-	servings, unit := yield(node["recipeYield"])
+	servings, unit, servingsAreInt := yield(node["recipeYield"])
 	prep, cook := minutes(node["prepTime"]), minutes(node["cookTime"])
 	if prep == nil && cook == nil {
 		cook = minutes(node["totalTime"])
@@ -554,7 +555,7 @@ func FromNode(node map[string]any, pageURL string) (recipes.Draft, bool) {
 	}
 	tags, found := tagsAndCategories(node)
 	draft := recipes.Draft{
-		Title: pytext.Cut(text(node["name"]), 200), Servings: servings, ServingsUnit: unit, PrepMinutes: prep, CookMinutes: cook,
+		Title: pytext.Cut(text(node["name"]), 200), Servings: servings, ServingsAreInt: servingsAreInt, ServingsUnit: unit, PrepMinutes: prep, CookMinutes: cook,
 		Ingredients: list, Steps: stepList, Tags: tags, Categories: found, Notes: "", Language: language,
 		SourceURL: pageURL, Uncertain: []string{},
 	}

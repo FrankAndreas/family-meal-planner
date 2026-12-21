@@ -556,13 +556,12 @@ func (s *server) registerRecipes() {
 		if err != nil {
 			return nil, err
 		}
-		if in.Body.InboxItemID != nil {
-			// Saving a draft from the inbox comes with the inbox (a later part)
-			return nil, apierr.New(http.StatusNotImplemented, "inbox_not_ported", nil)
-		}
 		me := auth.FromContext(ctx).ID
 		// A write finishes when the client hangs up
 		ctx = context.WithoutCancel(ctx)
+		if in.Body.InboxItemID != nil {
+			return s.createFromInbox(ctx, data, *in.Body.InboxItemID)
+		}
 		var id int64
 		err = db.InTx(ctx, s.DB, func(tx *q.Queries) error {
 			tagList, err := recipes.NormalizeTags(ctx, tx, data.tags, 0)

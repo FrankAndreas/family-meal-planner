@@ -18,6 +18,9 @@ import (
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/ai"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/auth"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/config"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/fetch"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/importer"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/swissmilk"
 )
 
 // Deps is what the handlers need. Its fields come with the parts that use them.
@@ -34,6 +37,12 @@ type Deps struct {
 	// AI reads, translates and sorts recipes (nil: the fake with AI_FAKE=1, else Infomaniak's service, as the settings
 	// say; whether the AI is on at all is the settings' too).
 	AI ai.Client
+	// Fetcher reads the pages links name (nil: the real one); Swissmilk is the one way to Swissmilk (nil: one that fetches
+	// with Fetcher)
+	Fetcher   *fetch.Fetcher
+	Swissmilk *swissmilk.Client
+	// Importer runs the imports of the inbox (nil: one for these deps)
+	Importer *importer.Importer
 	// Now is the clock of the planner's rules (nil: the real one); tests fix it.
 	Now func() time.Time
 }
@@ -95,6 +104,17 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 		deps.Auth = auth.New(deps.DB, deps.Hub, nil)
 		deps.Auth.People.Now = deps.Now
 	}
+	if deps.Fetcher == nil {
+		deps.Fetcher = &fetch.Fetcher{}
+	}
+	if deps.Swissmilk == nil {
+		deps.Swissmilk = swissmilk.New(deps.Fetcher)
+	}
+	if deps.Importer == nil {
+		deps.Importer = &importer.Importer{
+			DB: deps.DB, Settings: deps.Settings, AI: deps.AI, Fetcher: deps.Fetcher, Swissmilk: deps.Swissmilk, Now: deps.Now,
+		}
+	}
 	mux := http.NewServeMux()
 	s := &server{Deps: deps, api: humago.New(mux, newConfig())}
 	s.api.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
@@ -116,6 +136,7 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 	s.registerCategorize()
 	s.registerRecipes()
 	s.registerAI()
+	s.registerInbox()
 	allowUnknownProperties(s.api.OpenAPI().Components.Schemas)
 	return s, mux
 }

@@ -26,7 +26,7 @@ import (
 	"github.com/frankandreas/family-meal-planner/backend/internal/swissmilk"
 )
 
-// The pages are the Python tests' own (tests/pages).
+// The sample pages are in testdata/pages.
 func readPage(t *testing.T, name string) string {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", "pages", name))

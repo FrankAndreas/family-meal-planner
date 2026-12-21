@@ -18,10 +18,10 @@ import (
 	"time"
 
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/apierr"
-	"github.com/frankandreas/family-meal-planner/backend-go/internal/auth"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db/q"
 	"github.com/frankandreas/family-meal-planner/backend-go/internal/db/stored"
+	"github.com/frankandreas/family-meal-planner/backend-go/internal/people"
 )
 
 // The statuses and kinds, as they are stored.
@@ -68,7 +68,7 @@ func nullString(s *string) sql.NullString {
 // Add stores a new item from the person, with its mail (raw) if it has one, in the folder. It answers the id, and whether the
 // item was released (a parent's): then the caller starts the importer. The file is written after the row is committed,
 // never inside the transaction; if it can't be written the row goes again.
-func Add(ctx context.Context, conn *sql.DB, files Folder, user *auth.User, item New, raw []byte, now time.Time) (id int64, released bool, err error) {
+func Add(ctx context.Context, conn *sql.DB, files Folder, user *people.User, item New, raw []byte, now time.Time) (id int64, released bool, err error) {
 	released = user.IsParent()
 	status := Waiting
 	var since stored.NullTime
@@ -154,7 +154,7 @@ func Shown(item q.InboxItem, now time.Time) (status string, errorCode *string) {
 func OpenCutoff(now time.Time) stored.Time { return stored.Time{Time: now.Add(-StuckAfter)} }
 
 // Visible is an item the person may see (User.may_see), or 404 item_not_found.
-func Visible(ctx context.Context, tx *q.Queries, id int64, user *auth.User) (q.InboxItem, error) {
+func Visible(ctx context.Context, tx *q.Queries, id int64, user *people.User) (q.InboxItem, error) {
 	item, err := tx.InboxItemByID(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && !user.MaySee(item.UserID) {
 		return q.InboxItem{}, apierr.Missing("item_not_found", nil)

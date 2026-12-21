@@ -273,3 +273,17 @@ func (p *People) apply(ctx context.Context, people []hub.Person) error {
 		return nil
 	})
 }
+
+const roleParent = "PARENT"
+
+// User is the person behind a request: their users row.
+type User struct{ q.User }
+
+// IsParent says whether the person is a parent.
+func (u User) IsParent() bool { return u.Role == roleParent }
+
+// MaySee is User.may_see: what belongs to someone (an inbox item, a mail address): parents see everything, a child
+// only their own.
+func (u User) MaySee(owner sql.NullInt64) bool {
+	return u.IsParent() || (owner.Valid && owner.Int64 == u.ID)
+}

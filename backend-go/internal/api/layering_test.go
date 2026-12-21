@@ -140,7 +140,7 @@ func later() { _ = http.StatusOK; _ = http.Server{} }
 
 func TestNoPackageUsesTheRoutes(t *testing.T) {
 	wrong := map[string]bool{}
-	for name, pkg := range read(t, "../../..") {
+	for name, pkg := range read(t, "../..") {
 		// apitest is the tests' world: it builds the app, as Python's tests/ do with main
 		if name != "cmd" && name != "apitest" && pkg.imports[module+"/internal/api"] {
 			wrong[name] = true
@@ -194,5 +194,25 @@ func TestOnlyAPIKnowsHTTP(t *testing.T) {
 	}
 	if len(wrong) > 0 {
 		t.Errorf("packages that know HTTP without being the HTTP layer: %v", wrong)
+	}
+}
+
+// Python's second assertion: nothing outside the HTTP layer imports a module of it. apierr is the exception (it holds
+// Refused, errors.py, which knows nothing of HTTP but a status); apitest builds the app for the tests.
+func TestNothingBelowTheHTTPLayerImportsIt(t *testing.T) {
+	forbidden := []string{"api", "auth", "opt", "apitest", "fetchtest"}
+	wrong := map[string][]string{}
+	for name, pkg := range read(t, "../..") {
+		if isHTTPLayer(name) {
+			continue
+		}
+		for _, layer := range forbidden {
+			if pkg.imports[module+"/internal/"+layer] || pkg.imports[module+"/internal/fetch/"+layer] {
+				wrong[name] = append(wrong[name], layer)
+			}
+		}
+	}
+	if len(wrong) > 0 {
+		t.Errorf("packages below the HTTP layer import it: %v", wrong)
 	}
 }

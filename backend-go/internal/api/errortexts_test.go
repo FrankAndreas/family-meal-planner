@@ -20,11 +20,13 @@ import (
 
 var codeShape = regexp.MustCompile(`^[a-z]+(_[a-z]+)*$`)
 
-// codes are the error codes in the code: what is given to apierr.New, NotFound, Refuse and Missing, and the Code of a
-// Refused. The tests' own helpers (apitest, fetchtest) are not the backend.
+// codes are the error codes in the code: what is given to apierr.New, NotFound, Refuse and Missing, valueError (Python's
+// ValueError), the Code of a Refused, the Detail of an apierr.Error, an Err* variable made with errors.New, the bring
+// package's constants, a variable named code; and any string that is a key of a locale's errors. The tests' own helpers (apitest, fetchtest) are not the backend.
 func codes(t *testing.T) map[string]bool {
 	t.Helper()
 	found := map[string]bool{}
+	keys := map[string]map[string]bool{"de": localeErrors(t, "de"), "en": localeErrors(t, "en")}
 	add := func(expr ast.Expr) {
 		if text, ok := expr.(*ast.BasicLit); ok && text.Kind == token.STRING {
 			if value, err := strconv.Unquote(text.Value); err == nil && codeShape.MatchString(value) {
@@ -47,17 +49,52 @@ func codes(t *testing.T) map[string]bool {
 			return err
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
+			// Whatever the spelling: a string that is a text's key in a locale is a code
+			if text, ok := node.(*ast.BasicLit); ok && text.Kind == token.STRING {
+				if value, err := strconv.Unquote(text.Value); err == nil && (keys["de"][value] || keys["en"][value]) && value != "generic" && value != "network" {
+					found[value] = true
+				}
+			}
 			switch node := node.(type) {
 			case *ast.CallExpr:
 				if fun, ok := node.Fun.(*ast.SelectorExpr); ok {
+					// bad.valueError("not_a_web_link", ...): Python's ValueError("not_a_web_link")
+					if fun.Sel.Name == "valueError" && len(node.Args) > 0 {
+						add(node.Args[0])
+					}
 					if pkg, ok := fun.X.(*ast.Ident); ok && pkg.Name == "apierr" && slices.Contains([]string{"New", "NotFound", "Refuse", "Missing"}, fun.Sel.Name) {
 						for _, arg := range node.Args {
 							add(arg)
 						}
 					}
 				}
+			case *ast.ValueSpec:
+				// var ErrStapleEmpty = errors.New("staple_empty") (Python's ValueError("staple_empty")); the bring
+				// package's constants of a Failed's codes
+				for i, name := range node.Names {
+					if i >= len(node.Values) {
+						break
+					}
+					switch value := node.Values[i].(type) {
+					case *ast.CallExpr:
+						if fun, ok := value.Fun.(*ast.SelectorExpr); ok && strings.HasPrefix(name.Name, "Err") && fun.Sel.Name == "New" && len(value.Args) == 1 {
+							add(value.Args[0])
+						}
+					case *ast.BasicLit:
+						if file.Name.Name == "bring" {
+							add(value)
+						}
+					}
+				}
+			case *ast.AssignStmt:
+				// code := "nothing_found"; code = "swissmilk_unreadable"
+				for i, left := range node.Lhs {
+					if name, ok := left.(*ast.Ident); ok && name.Name == "code" && i < len(node.Rhs) {
+						add(node.Rhs[i])
+					}
+				}
 			case *ast.CompositeLit:
-				// Refused{Code: "ai_off", ...}
+				// Refused{Code: "ai_off", ...}; apierr.Error{Detail: "not_logged_in", ...}
 				var name string
 				switch typ := node.Type.(type) {
 				case *ast.SelectorExpr:
@@ -65,12 +102,10 @@ func codes(t *testing.T) map[string]bool {
 				case *ast.Ident:
 					name = typ.Name
 				}
-				if name == "Refused" {
-					for _, elt := range node.Elts {
-						if pair, ok := elt.(*ast.KeyValueExpr); ok {
-							if key, ok := pair.Key.(*ast.Ident); ok && key.Name == "Code" {
-								add(pair.Value)
-							}
+				for _, elt := range node.Elts {
+					if pair, ok := elt.(*ast.KeyValueExpr); ok {
+						if key, ok := pair.Key.(*ast.Ident); ok && (name == "Refused" && key.Name == "Code" || name == "Error" && key.Name == "Detail") {
+							add(pair.Value)
 						}
 					}
 				}
@@ -108,7 +143,8 @@ func localeErrors(t *testing.T, name string) map[string]bool {
 
 func TestCodesFound(t *testing.T) {
 	found := codes(t)
-	for _, want := range []string{"no_access", "recipe_not_found", "entry_not_found", "ai_off", "ai_limit", "photo_unreadable"} {
+	for _, want := range []string{"no_access", "recipe_not_found", "entry_not_found", "ai_off", "ai_limit", "photo_unreadable",
+		"not_logged_in", "staple_empty", "not_a_web_link", "recipe_or_note", "unknown_unit", "bring_login_expired", "bring_login_failed", "bring_list_gone", "bring_failed", "nothing_found", "swissmilk_unreadable"} {
 		if !found[want] {
 			t.Errorf("code %q not found in the code (found %q)", want, slices.Sorted(maps.Keys(found)))
 		}

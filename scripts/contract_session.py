@@ -525,6 +525,13 @@ class Session:
             record["headers"].pop("content-length", None)
         else:
             record["body"] = answer.decode("latin-1")
+        if status == 422:
+            # For the check that a 422 does not repeat what was sent: the body and the query's values
+            sent_body = body if isinstance(body, (bytes, str)) else json.dumps(body) if body is not None else ""
+            if isinstance(sent_body, bytes):
+                sent_body = sent_body.decode("utf-8", "replace")
+            record["sent"] = sent_body + " " + " ".join('"' + urllib.parse.unquote(v) + '"' for v in re.findall(r"=([^&]*)", urllib.parse.urlsplit(path).query))
+            record["answer"] = answer.decode("utf-8", "replace")
         self.records.append(record)
         return record.get("body")
 
@@ -1623,10 +1630,10 @@ class Normaliser:
         body = record.get("body")
         if record["status"] == 422 and isinstance(body, dict) and isinstance(body.get("detail"), list):
             # Request validation: where and what kind of failure, and the codes the page reads (Value error, <code>), not the wording
-            out["errors"] = sorted({
+            out["errors"] = [list(x) for x in sorted({
                 (json.dumps((e.get("loc") or [])[:2]), (re.search(r"Value error, (\w+)", str(e.get("msg", ""))) or [None, None])[1])
                 for e in body["detail"]
-            }, key=str)
+            }, key=str)]
             out["keys"] = sorted(body)
         elif "body" in record:
             out["body"] = self.value(body)
@@ -1693,38 +1700,99 @@ def status_is(status):
 ALLOWED: dict[str, Allowed] = {}
 
 
-# (what differs, the step, a/b/c, why). a: listed in the spec; b: harmless, not listed yet; c: a bug in Go
-KNOWN = [
-    (r"another outcome: Python (2\d\d|404 entry_not_found) / Go 422 invalid: (body|query)", r".", "a", "strict types: Python coerces text, 4.0 and true, Go refuses"),
-    (r"^/errors", r".", "a", "422 details name the place of a failure differently (not listed: body as a whole for a broken JSON or NaN)"),
-    (r"another outcome: Python 422 invalid: body\.1 / Go (403 csrf|401 not_logged_in)", r".", "b", "login and CSRF are checked before the body is read (Python: 422 for a broken body first)"),
-    (r"another outcome: Python 400 There was an error parsing the body / Go 422", r".", "b", "a body that is not UTF-8: Python 400, Go 422"),
-    (r"another outcome: Python 422 invalid: (query|body)\.\w+ / Go 200", r"^(?!plan, year 0).*(empty|null)", "b", "an empty query value (?people=) or null where a number is expected counts as not given in Go; Python 422"),
-    (r"another outcome: Python 422 invalid: query\.start / Go 200", r"^plan, year 0", "c", "plan?start=0000-01-01 is accepted (year 0, shown as -0001-12-27)"),
-    (r"another outcome: Python 500 / Go 200", r"year 9999", "b", "Python answers 500 for a week past year 9999, Go prints a 5-digit year"),
-    (r"another outcome: Python 500 / Go 422", r"recipe read: huge", "b", "Python 500 for a recipe id beyond 64 bits, Go 422"),
-    (r"another outcome: Python 307 / Go 404", r"trailing slash", "b", "a trailing slash: Python redirects (307), Go 404"),
-    (r"another outcome: Python 405 / Go 200", r"HEAD", "b", "Go answers HEAD for photos"),
-    (r"^/headers/allow", r".", "b", "Go's Allow header for photos lists HEAD too"),
-    (r"another outcome: Python 422 invalid: query\.people / Go 0", r"people nan", "c", "?people=nan: Go panics while writing the answer (NaN) and drops the connection; Python 422"),
-    (r"another outcome: Python 422 invalid: body\.steps / Go 201", r".", "b", "null where a list is expected is taken as empty"),
-    (r"another outcome: Python 200 / Go 400 photo_unreadable", r"bmp|tiff", "b", "BMP and TIFF photos refused (Python accepts them)"),
-    (r"^/body: 4 entries != 12|^/body/(factor|people|ingredients/\d+/scaled_amount)", r"double q|people twice", "b", "a repeated query key: Python takes the last value, Go the first"),
-    (r"^/body/detail: 'Not Found' != '(photo_not_found|not_found)'", r".", "b", "unknown photo name: Go says photo_not_found/not_found, Python 'Not Found'"),
-    (r"^/(picture/corners|body: '|headers/content-range)", r"photo (file|card): cmyk", "c", "CMYK JPEG: Go's colours are further from the original than Python's"),
-    (r"^/(body: '|headers/content-range)", r"photo: range", "a", "photo bytes differ (libvips); the range is of another size"),
-    (r"^/headers/content-type: only Python has it: 'application/json'", r".", "b", "Python adds a Content-Type to answers without a body"),
-    (r"^/body/detail/minutes", r".", "b", "minutes until the AI limit is free: counted from each run's own time, so it can differ by one"),
-    (r"^/body/original: None != ", r".", "c", "recipes saved from an inbox draft: stored original is JSON null, Go shows an empty object where Python shows null"),
+# Each difference that is allowed is named by the exact text of the difference (a full match), the exact steps, the mode
+# of the comparison and a kind: a (listed in the spec), b (harmless, listed too) or c (a bug in Go). A rule that names
+# steps and is not met at one of them is a failure (the difference is gone, or was never there).
+@dataclass
+class Known:
+    difference: str
+    steps: tuple
+    mode: str
+    kind: str
+    why: str
+
+
+KNOWN: list = [
+    # --- the session (spec "Deliberate differences": requests and answers, photos)
+    Known(r"/headers/allow: 'GET' != 'GET, HEAD'", ("wrong method", "photo: post"), "session", "b", "Allow of a photo lists HEAD too"),
+    Known(r"another outcome: Python 422 invalid: body\.1 / Go 403 csrf", ("csrf before the body",), "session", "b", "CSRF is checked before the body is read"),
+    Known(r"another outcome: Python 422 invalid: body\.1 / Go 401 not_logged_in", ("login before the body",), "session", "b", "login is checked before the body is read"),
+    Known(r"/errors/0/0: '\[\"body\", 1\]' != '\[\"body\"\]'", ("settings patch: no JSON", "recipe create refused: no JSON", "entry add: no JSON"), "session", "a",
+          "422 for a broken JSON names ['body'] (the place only, never the code)"),
+    Known(r"/errors/0/0: '\[\"body\", \"servings\"\]' != '\[\"body\"\]'", ("recipe create refused: NaN", "recipe create refused: huge number"), "session", "a",
+          "422 for NaN or 1e999 names ['body'] (the place only, never the code)"),
+    Known(r"another outcome: Python 400 There was an error parsing the body / Go 422 invalid: body", ("recipe create refused: bad UTF-8",), "session", "b", "a body that is not UTF-8"),
+    Known(r"/body: 4 entries != 12", ("recipes: double q",), "session", "b", "a repeated query key: the first value (Python: the last)"),
+    Known(r"/body/(factor|people|ingredients/\d/scaled_amount): .*", ("recipe read: people twice",), "session", "b", "a repeated query key: the first value (Python: the last)"),
+    Known(r"another outcome: Python 422 invalid: query\.people / Go 200", ("recipe read: people empty",), "session", "b", "an empty query value counts as not given"),
+    Known(r"another outcome: Python 422 invalid: query\.size / Go 200", ("photo: size empty",), "session", "b", "an empty query value counts as not given"),
+    Known(r"another outcome: Python 422 invalid: query\.start / Go 200", ("plan, empty start",), "session", "b", "an empty query value counts as not given"),
+    Known(r"another outcome: Python 422 invalid: query\.before / Go 200", ("history: before empty",), "session", "b", "an empty query value counts as not given"),
+    Known(r"another outcome: Python 422 invalid: query\.slot / Go 200", ("suggestions refused: empty slot",), "session", "b", "an empty query value counts as not given"),
+    Known(r"another outcome: Python 500 / Go 422 invalid: path\.recipe_id", ("recipe read: huge",), "session", "b", "a recipe id beyond 64 bits: Python 500"),
+    Known(r"another outcome: Python 500 / Go 200", ("plan, year 9999",), "session", "b", "a week past year 9999: Python 500"),
+    Known(r"another outcome: Python 307 / Go 404 Not Found", ("recipe read: trailing slash", "recipes: trailing slash"), "session", "b", "a trailing slash is 404"),
+    Known(r"/picture/corners/\d/\d: \d+ != \d+", ("photo file: cmyk", "photo card: cmyk"), "session", "a", "CMYK photos are converted with libvips' CMYK profile"),
+    Known(r"another outcome: Python 405 / Go 200", ("photo file: HEAD",), "session", "b", "HEAD of a photo is answered"),
+    Known(r"/body/detail: 'Not Found' != 'photo_not_found'", ("photo: traversal",), "session", "b", "unknown photo name: photo_not_found"),
+    Known(r"/body/detail: 'Not Found' != 'not_found'", ("swissmilk photo: odd key",), "session", "b", "unknown swissmilk photo key: not_found"),
+    Known(r"/body: .*", ("photo: range",), "session", "a", "photo bytes differ (libvips)"),
+    Known(r"/headers/content-range: 'bytes 0-9/\d+' != 'bytes 0-9/\d+'", ("photo: range",), "session", "a", "photo bytes differ (libvips): the total differs"),
+    Known(r"/headers/content-type: only Python has it: 'application/json'",
+          ("recipe delete", "entry delete", "entry delete: outside", "discard: a draft", "discard: scan", "discard: the 25 MiB mail", "delete rolf's data"), "session", "b",
+          "Python adds a Content-Type to an answer without a body"),
+    Known(r"another outcome: Python 200 / Go 422 invalid: query\.weeks", ("history: weeks 2.0",), "session", "a", "strict types: 2.0 for an integer"),
+    Known(r"another outcome: Python 200 / Go 422 invalid: body\.replace", ("shopping start refused: replace as text",), "session", "a", "strict types: text for a bool"),
+    Known(r"another outcome: Python 200 / Go 422 invalid: body\.ticked", ("shopping: tick, bad body",), "session", "a", "strict types: text for a bool"),
+    Known(r"another outcome: Python 200 / Go 422 invalid: body\.buy", ("shopping: buy text",), "session", "a", "strict types: text for a bool"),
+    # --- changes after the swap
+    Known(r"/body/detail/minutes: \d+ != \d+", ("swap: categorize",), "changes after the swap", "b", "minutes of ai_limit are counted from each run's own time"),
+    # --- strict types: what Python coerces or takes and Go does not (they run last)
+    Known(r"another outcome: Python 200 / Go 422 invalid: body\.family_size", ("settings patch: size as text", "settings patch: size as bool"), "strict types", "a", "strict types"),
+    Known(r"another outcome: Python 200 / Go 422 invalid: body", ("settings patch: size as float", "rate refused: 3.0"), "strict types", "a", "strict types: 4.0 for an integer"),
+    Known(r"another outcome: Python 201 / Go 422 invalid: body\.servings", ("recipe create refused: servings text",), "strict types", "a", "strict types"),
+    Known(r"another outcome: Python 201 / Go 422 invalid: body", ("recipe create refused: minutes 5.0",), "strict types", "a", "strict types: 5.0 for an integer"),
+    Known(r"another outcome: Python 422 invalid: body\.steps / Go 201", ("recipe create refused: steps null",), "strict types", "b", "null for a list counts as empty"),
+    Known(r"another outcome: Python 200 / Go 422 invalid: body\.stars", ("rate refused: text", "rate refused: true"), "strict types", "a", "strict types"),
+    Known(r"another outcome: Python 200 / Go 422 invalid: body\.favorite", ("favorite refused: text", "favorite refused: number"), "strict types", "a", "strict types"),
+    Known(r"another outcome: Python 200 / Go 400 photo_unreadable", ("photo upload: bmp", "photo upload: tiff"), "strict types", "b", "BMP and TIFF photos are refused"),
+    Known(r"another outcome: Python 200 / Go 422 invalid: query\.start", ("plan, timestamp",), "strict types", "a", "dates only as YYYY-MM-DD (spec: dates are accepted only as YYYY-MM-DD)"),
+    Known(r"another outcome: Python 201 / Go 422 invalid: body\.people", ("entry add refused: people text",), "strict types", "a", "strict types"),
+    Known(r"another outcome: Python 201 / Go 422 invalid: body\.recipe_id", ("entry add refused: recipe as text",), "strict types", "a", "strict types"),
+    Known(r"another outcome: Python 404 entry_not_found / Go 422 invalid: body\.eaten", ("entry patch: eaten as text", "entry patch: eaten as number"), "strict types", "a", "strict types"),
+    Known(r"another outcome: Python 404 entry_not_found / Go 422 invalid: body", ("entry patch: position as 2.0",), "strict types", "a", "strict types: 2.0 for an integer"),
+    Known(r"another outcome: Python 422 invalid: body\.amount / Go 200", ("shopping extra refused: amount null",), "strict types", "b", "null for an optional number counts as not given"),
 ]
+HITS: set = set()
 FOUND_KNOWN: dict = {}
 
 
-def classify(d, step):
-    for pattern, step_pattern, kind, why in KNOWN:
-        if re.search(pattern, d) and re.search(step_pattern, step):
-            return kind, why
+def classify(d, step, what):
+    for number, rule in enumerate(KNOWN):
+        if rule.mode == what and step in rule.steps and re.fullmatch(rule.difference, d, re.S):
+            HITS.add((number, step))
+            return rule.kind, rule.why
     return None
+
+
+def unmet_rules(what):
+    return [f"{rule.why}: not met at {step!r}" for number, rule in enumerate(KNOWN) if rule.mode == what
+            for step in rule.steps if (number, step) not in HITS]
+
+
+def bad_422s(records):
+    """Where Go's 422 has a detail that is no list, or repeats what was sent: texts of three letters or more, numbers of three digits."""
+    found = []
+    for record in records:
+        if record["status"] == 422:
+            body = record.get("body")
+            if not isinstance(body, dict) or not isinstance(body.get("detail"), list):
+                found.append(f"{record['step']}: its detail is no list")
+            sent = re.findall(r'"([^"]{3,})"(?!\s*:)', record.get("sent", "")) + re.findall(r"(?<![\d.])\d{3,}(?![\d.])", record.get("sent", ""))
+            for value in sent:
+                if re.search(rf"(?<!\w){re.escape(value)}(?!\w)", record.get("answer", "")):
+                    found.append(f"{record['step']}: repeats {value!r}")
+    return found
 
 
 def outcome(answer):
@@ -1736,8 +1804,8 @@ def outcome(answer):
 
 
 def compare(python, go, what="session"):
-    FOUND_KNOWN.clear()
     """Prints how the two runs of the session differ; returns how often. Differences found are grouped: the same one at many steps counts once."""
+    FOUND_KNOWN.clear()
     a, b = normalised(python, ALLOWED), normalised(go, ALLOWED)
     found, allowed, steps_of = 0, {}, {}
     for step in a:
@@ -1766,15 +1834,21 @@ def compare(python, go, what="session"):
     for d, steps in steps_of.items():
         left = []
         for step in steps:
-            if (k := classify(d, step)) and what in ("session", "strict types", "changes after the swap"):
+            if k := classify(d, step, what):
                 FOUND_KNOWN.setdefault(k, set()).add(step)
             else:
                 left.append(step)
         if left:
             unknown += 1
-            print(f"DIFFERENCE {d}  (Python vs Go)\n    at {len(left)} step(s): {'; '.join(left[:12])}{' ...' if len(left) > 12 else ''}")
+            print(f"DIFFERENCE {d}  (Python vs Go)\n    at {len(left)} step(s): {'; '.join(left) if os.environ.get('DISCOVER') else '; '.join(left[:12])}{'' if os.environ.get('DISCOVER') or len(left) <= 12 else ' ...'}")
     for (kind, why), steps in sorted(FOUND_KNOWN.items()):
         print(f"  ({kind}) {why}: {len(steps)} step(s): {'; '.join(sorted(steps)[:6])}{' ...' if len(steps) > 6 else ''}")
+    for missing in unmet_rules(what):
+        print(f"DIFFERENCE a named difference did not happen: {missing}")
+        unknown += 1
+    for fault in bad_422s(go):
+        print(f"FAULT of Go in a 422: {fault}")
+        unknown += 1
     found = unknown + sum(len(s) for (k, _), s in FOUND_KNOWN.items() if k == "c")
     for reason, count in allowed.items():
         print(f"  allowed ({count}x): {reason}")
@@ -1843,13 +1917,16 @@ def stored(data):
                         value = "<a time of this check>" if timedelta(0) <= now - moment < timedelta(hours=3) else value
                     elif isinstance(value, str):
                         value = names.text(value)
-                        if column in ("message_id",) and re.fullmatch(r"<[\w.@-]+>", value) and "@scan.invalid" in value or "@text.invalid" in value:
+                        if column == "message_id" and re.fullmatch(r"<[\w.@-]+>", value) and ("@scan.invalid" in value or "@text.invalid" in value):
                             value = "<made here>"
                     elif column == "expires_at" and isinstance(value, float):
                         value = f"<in {round((value - time.time()) / 600) * 10} minutes>"
                     elif isinstance(value, bytes):
                         value = f"<{len(value)} bytes>"
                     cells[column] = [kind, value]
+                if table == "inbox_items" and cells.get("message_id", [0, 0])[1] == "<made here>" and "size" in cells:
+                    # A mail the app builds (a scan, a pasted text) is built by each backend: its size differs a little
+                    cells["size"] = [cells["size"][0], "<made here>"]
                 rows.append(cells)
             out[table] = rows
         return out
@@ -1883,9 +1960,7 @@ def files_of(data):
 
 
 # What differs in the databases and files on purpose: reason -> {path pattern: (Python's, Go's)}
-STORED: dict[str, dict] = {
-    "a scan's mail is built by each backend (headers and line breaks), so its size differs a little": {r"/db/inbox_items/\d+/size/1": None},
-}
+STORED: dict[str, dict] = {}
 
 
 def compare_stored(python, go, what, swapped=False):
@@ -1988,8 +2063,9 @@ class Covered:
 
     def __init__(self, state):
         self.path = state / "covered.json"
-        seen = json.loads(self.path.read_text()) if self.path.exists() else {"routes": [], "codes": []}
-        self.routes, self.codes = set(seen["routes"]), set(seen["codes"])
+        seen = json.loads(self.path.read_text()) if self.path.exists() else {"routes": [[], []], "codes": [[], []]}
+        # Per backend (0 Python, 1 Go): what each of them answered
+        self.routes, self.codes = [set(x) for x in seen["routes"]], [set(x) for x in seen["codes"]]
         paths = json.loads((ROOT / "frontend/openapi.json").read_text())["paths"]
         self.all_routes = {f"{method.upper()} {path}" for path, methods in paths.items() for method in methods} | {"GET /health"}
         refusal = re.compile(r'(?:api_error\([^"]*|NotFound\(|Refused\(|super\(\).__init__\(|BringFailed\(|ValueError\()"([a-z][a-z_0-9]+)"')
@@ -1997,37 +2073,40 @@ class Covered:
         # What the HTTP layer answers for the Bring! codes, which are named in bring.py and sent on by the routes
         self.all_codes -= {"bring_failed_x"}
 
-    def note(self, records):
+    def note(self, records, who):
         fixed_first = sorted(self.all_routes, key=lambda route: route.count("{"))
         for record in records:
             for route in fixed_first:
                 if re.fullmatch(re.sub(r"\{\w+\}", "[^/]+", route), f"{record['method'].replace('HEAD', 'GET')} {record['path']}"):
-                    self.routes.add(route)
+                    self.routes[who].add(route)
                     break
             body = record.get("body")
             detail = body.get("detail") if isinstance(body, dict) else None
             if isinstance(detail, dict):
                 detail = detail.get("code")
             if isinstance(detail, str):
-                self.codes.add(detail)
+                self.codes[who].add(detail)
             # What the importer ends in is an item's error
             if isinstance(body, dict) and isinstance(body.get("error"), str):
-                self.codes.add(body["error"])
+                self.codes[who].add(body["error"])
             if isinstance(body, dict) and isinstance(body.get("detail"), list):
                 for error in body["detail"]:
                     message = re.search(r"Value error, (\w+)", str(error.get("msg", "")))
                     if message:
-                        self.codes.add(message.group(1))
-        self.path.write_text(json.dumps({"routes": sorted(self.routes), "codes": sorted(self.codes)}))
+                        self.codes[who].add(message.group(1))
+        self.path.write_text(json.dumps({"routes": [sorted(x) for x in self.routes], "codes": [sorted(x) for x in self.codes]}))
 
     def missing(self):
-        gaps = sorted(self.all_routes - self.routes), sorted(self.all_codes - self.codes)
-        for gap in gaps[0]:
-            print(f"NOT MET (route): {gap}")
-        for gap in gaps[1]:
-            print(f"NOT MET (refusal): {gap}")
-        print(f"{len(self.all_routes & self.routes)} of {len(self.all_routes)} routes and "
-              f"{len(self.all_codes & self.codes)} of {len(self.all_codes)} refusal codes met by both backends")
+        """What not both backends answered (each is listed with the one that lacks it)."""
+        routes = self.routes[0] & self.routes[1]
+        codes = self.codes[0] & self.codes[1]
+        gaps = sorted(self.all_routes - routes), sorted(self.all_codes - codes)
+        for kind, gap_list, seen in (("route", gaps[0], self.routes), ("refusal", gaps[1], self.codes)):
+            for gap in gap_list:
+                lacking = [name for name, got in zip(("Python", "Go"), seen) if gap not in got]
+                print(f"NOT MET ({kind}): {gap} (not by {' and '.join(lacking)})")
+        print(f"{len(self.all_routes & routes)} of {len(self.all_routes)} routes and "
+              f"{len(self.all_codes & codes)} of {len(self.all_codes)} refusal codes met by both backends")
         return len(gaps[0]) + len(gaps[1])
 
 
@@ -2179,6 +2258,7 @@ def main():
     parser.add_argument("--target", help="load: the backend to measure")
     parser.add_argument("--pid", type=int, help="load: its process")
     parser.add_argument("--label", default="")
+    parser.add_argument("--only", default="", help="load: one of mail, scan, photo (a fresh backend for each, so its memory is its own)")
     args = parser.parse_args()
     state = args.state
     if args.mode == "access":
@@ -2209,14 +2289,15 @@ def main():
             records, context = whole_session(base, tokens, hub)
             runs.append(records)
             contexts.append(context)
-            covered.note(records)
+            covered.note(records, len(runs) - 1)
         found = compare(*runs)
         found += compare_requests(state, args.python_ip, args.go_ip, "requests to other servers")
         readings = {}
         for name, base in (("python", args.python), ("go", args.go)):
             print(f"Reading everything from {name}:")
             readings[name] = read_everything(base, tokens)
-        covered.note(readings["python"] + readings["go"])
+        covered.note(readings["python"], 0)
+        covered.note(readings["go"], 1)
         kept.write_text(json.dumps({"tokens": tokens, "ids": hub.ids, "tile": hub.tile, "python": readings["python"], "go": readings["go"],
                                     "later": [[{"bytes": base64.b64encode(x).decode()} if isinstance(x, bytes) else x for x in call] for call in contexts[0]["session"].later]}))
         found += compare(readings["python"], readings["go"], "reading")
@@ -2230,8 +2311,8 @@ def main():
         found = compare_exactly(before["go"], read_everything(args.python, tokens), "Python on Go's data")
         found += compare_exactly(before["python"], read_everything(args.go, tokens), "Go on Python's data")
         runs = [swap_changes(base, tokens, hub, label) for base, label in ((args.python, "Python"), (args.go, "Go"))]
-        for records in runs:
-            covered.note(records)
+        for who, records in enumerate(runs):
+            covered.note(records, who)
         found += compare(*runs, what="changes after the swap")
         found += compare_requests(state, args.python_ip, args.go_ip, "requests after the swap")
         found += compare_stored(args.python_data, args.go_data, "databases and files after the swap", swapped=True)
@@ -2242,7 +2323,8 @@ def main():
             s.later = [tuple(base64.b64decode(x["bytes"]) if isinstance(x, dict) and set(x) == {"bytes"} else x for x in call) for call in before["later"]]
             s.run_later()
             strict.append(s.records)
-        covered.note(strict[0] + strict[1])
+        covered.note(strict[0], 0)
+        covered.note(strict[1], 1)
         found += compare(*strict, what="strict types")
         return DIFFERENT if found else 0
     if args.mode in ("wire", "bare"):
@@ -2251,15 +2333,15 @@ def main():
             s, c = part_recipes(base, tokens) if False else (Session(base, tokens), {"monday": date.today() - timedelta(days=date.today().weekday())})
             (part_wire(s, c, hub) if args.mode == "wire" else part_bare(s, c))
             runs.append(s.records)
-            covered.note(s.records)
+            covered.note(s.records, len(runs) - 1)
         found = compare(*runs, what=args.mode)
         if args.mode == "wire":
             found += compare_requests(state, args.python_ip, args.go_ip, "requests to Bring! and the AI")
         found += compare_stored(args.python_data, args.go_data, f"databases and files after {args.mode}")
         return DIFFERENT if found else 0
     runs = [no_hub(base, tokens) for base in (args.python, args.go)]
-    for records in runs:
-        covered.note(records)
+    for who, records in enumerate(runs):
+        covered.note(records, who)
     found = compare(*runs, what="no hub")
     found += covered.missing()
     return DIFFERENT if found else 0
@@ -2275,10 +2357,23 @@ def status_of(pid):
     return fields
 
 
-def say(when, fields):
+def rollup(pid):
+    """smaps_rollup: what the process holds as anonymous memory, in files, shared and swapped (MiB)."""
+    fields = {}
+    try:
+        for line in Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines():
+            name, _, rest = line.partition(":")
+            if name in ("Anonymous", "Rss", "Pss_File", "Shared_Clean", "Swap"):
+                fields[name] = int(rest.split()[0]) / 1024
+    except OSError:
+        return ""
+    return "; smaps_rollup: " + ", ".join(f"{k} {v:.1f}" for k, v in fields.items())
+
+
+def say(when, fields, pid=None):
     own = fields["RssAnon"] + fields["VmSwap"]
     total = fields["VmRSS"] + fields["VmSwap"]
-    print(f"  {when:<34} {total:7.1f} MiB in all, {own:7.1f} MiB its own (not mapped files), {fields['VmHWM']:7.1f} MiB at most so far", flush=True)
+    print(f"  {when:<34} {total:7.1f} MiB in all, {own:7.1f} MiB its own (not mapped files), {fields['VmHWM']:7.1f} MiB at most so far{rollup(pid) if pid else ''}", flush=True)
 
 
 class Watch:
@@ -2342,7 +2437,7 @@ def memory_mode(args):
     s.call("login", "Pat", "GET", "/api/me")
     print(f"{args.label}")
     time.sleep(10)
-    say("at rest (10 s after the start)", status_of(pid))
+    say("at rest (10 s after the start)", status_of(pid), pid)
     resets = Path(f"/proc/{pid}/clear_refs")
 
     def reset():
@@ -2357,10 +2452,10 @@ def memory_mode(args):
             began = time.time()
             action()
             took = time.time() - began
-        say(f"{title}: right after ({took:.1f} s)", status_of(pid))
+        say(f"{title}: right after ({took:.1f} s)", status_of(pid), pid)
         print(f"  {title}: the most while it ran: {watch.most:7.1f} MiB in all, {watch.most_own:7.1f} MiB its own")
         time.sleep(30)
-        say(f"{title}: 30 s later", status_of(pid))
+        say(f"{title}: 30 s later", status_of(pid), pid)
 
     def mail():
         raw = a_mail(subject="Gross", text="Das Rezept steht im Bild", message_id="<memory@example.org>",
@@ -2402,9 +2497,9 @@ def memory_mode(args):
         answer = s.call("photo", "Pat", "POST", f"/api/recipes/{recipe['id']}/photo", body, content_type=content_type)
         assert s.records[-1]["status"] == 200, answer
 
-    step("a 25 MiB recipe mail", mail)
-    step("a scan of 10 pictures", scan)
-    step("a 48 MP HEIC photo", photo)
+    for name, title, action in (("mail", "a 25 MiB recipe mail", mail), ("scan", "a scan of 10 pictures", scan), ("photo", "a 48 MP HEIC photo", photo)):
+        if args.only in ("", name):
+            step(title, action)
     return 0
 
 

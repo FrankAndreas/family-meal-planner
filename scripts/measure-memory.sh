@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The memory both backends use, measured the same way: each in its runtime image, on fresh data, at rest and after the most
 # work the backend does: a recipe mail of 25 MiB (read and imported), a scan of 10 pictures, a 48 MP HEIC photo of about
-# 20 MB. For each: the most memory while it ran, right after, and 30 s later. From /proc/<pid>/status of the container's one
+# 20 MB, each in a backend of its own (a fresh container), so the memory after it is that one's. For each: the most memory while it ran, right after, and 30 s later. From /proc/<pid>/status of the container's one
 # process; swap counts, so a process pushed out to swap doesn't look small; "its own" leaves out mapped files (shared
 # libraries such as libvips), which the kernel drops and reads again rather than swapping.
 #   scripts/measure-memory.sh
@@ -60,9 +60,9 @@ hub="http://$(address "$net-hub"):8000"
 wait_for "$hub/health"
 "$python" "$root/scripts/contract_session.py" hub --state "$state" --hub "$hub"
 
-measure() {  # <title> <image> <option>...
-    local title="$1" image="$2" backend pid
-    shift 2
+measure() {  # <title> <image> <step> <option>...: a fresh backend for one step, so what it holds is that step's own
+    local title="$1" image="$2" step="$3" backend pid
+    shift 3
     mkdir "$tmp/data"
     docker run -d --name "$net-backend" --network "$net" --user "$user" -v "$tmp/data:/app/data" \
         -e DATABASE_URL=sqlite:///./data/meals.db -e DATA_DIR=./data -e HUB_URL="$hub" -e HUB_PUBLIC_URL=https://home.local.example.org \
@@ -71,11 +71,15 @@ measure() {  # <title> <image> <option>...
     backend="http://$(address "$net-backend"):8000"
     wait_for "$backend/health"
     pid="$(docker inspect -f '{{.State.Pid}}' "$net-backend")"
-    "$python" "$root/scripts/contract_session.py" load --state "$state" --hub "$hub" --target "$backend" --pid "$pid" --label "$title"
+    "$python" "$root/scripts/contract_session.py" load --state "$state" --hub "$hub" --target "$backend" --pid "$pid" --label "$title, only $step" --only "$step"
     docker rm -f "$net-backend" >/dev/null
     rm -rf "$tmp/data"
 }
 
-measure "Python" "$PYTHON_IMAGE"
+for step in mail scan photo; do
+    measure "Python" "$PYTHON_IMAGE" "$step"
+done
 # GOMEMLIMIT as compose sets it
-measure "Go, GOMEMLIMIT=64MiB" "$GO_IMAGE" -e GOMEMLIMIT=64MiB
+for step in mail scan photo; do
+    measure "Go, GOMEMLIMIT=64MiB" "$GO_IMAGE" "$step" -e GOMEMLIMIT=64MiB
+done

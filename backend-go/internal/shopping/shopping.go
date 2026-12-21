@@ -110,10 +110,11 @@ func round(x float64, digits int) float64 {
 	return r
 }
 
-// rounded is scaling.round_amount, with whether Python's result is an int: max(nearest, 1) of a pinch is the int 1 when
-// the amount rounds to less than 1.
+// rounded is scaling.round_amount, with whether Python's result is an int. _nearest is round(floor(v / step + 0.5) * step, 4):
+// an int when the step is an int, which is g and ml (steps 1, 5, 10, 50) and pinch (step 1; max(int, 1) is an int too). The
+// other units have float steps, and an unknown unit gives the amount as it came.
 func rounded(amount float64, unit string) Part {
-	return Part{Amount: scaling.RoundAmount(amount, unit), Unit: unit, IsInt: unit == "pinch" && math.Floor(amount+0.5) < 1}
+	return Part{Amount: scaling.RoundAmount(amount, unit), Unit: unit, IsInt: unit == "g" || unit == "ml" || unit == "pinch"}
 }
 
 // shown is _shown: a sum in base units, in the unit people would write it.

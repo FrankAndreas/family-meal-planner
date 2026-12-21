@@ -8,3 +8,6 @@ func HideOpenList() (undo func()) {
 	openHook = func(q.ShoppingList, bool) (q.ShoppingList, bool) { return q.ShoppingList{}, false }
 	return func() { openHook = nil }
 }
+
+// IsSingletonConflict is isSingletonConflict.
+func IsSingletonConflict(err error) bool { return isSingletonConflict(err) }

@@ -47,6 +47,8 @@ const backendEnv: Record<string, string> = {
     INFOMANIAK_AI_PRODUCT_ID: 'fake',
 };
 const goBinary = process.env.E2E_GO_BINARY ? path.resolve(process.env.E2E_GO_BINARY) : '';
+// The backend-go image sets this; a binary started here gets it too (libvips decodes only its safe formats)
+if (goBinary) backendEnv.VIPS_BLOCK_UNTRUSTED = '1';
 const goImage = process.env.E2E_GO_IMAGE;
 const backendContainer = 'meal-e2e-backend';
 const freshDatabase = `mkdir -p "${path.dirname(database)}" && rm -f "${database}"`;

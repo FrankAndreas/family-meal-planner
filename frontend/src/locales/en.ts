@@ -406,6 +406,8 @@ const en: typeof de = {
         not_a_web_link: 'That isn’t a web address (http/https).',
         inbound_off: 'Recipe mails are not set up.',
         inbound_wrong_secret: 'Wrong secret for recipe mails.',
+        wall_off: "The family hub's wall is not set up.",
+        wall_key: "Wrong key for the family hub's wall.",
         inbound_too_big: 'The mail is too large (at most 25 MB).',
         inbound_sender_unknown: 'Mails are only accepted from addresses confirmed in the family hub.',
         item_not_found: 'This item is no longer in the inbox.',

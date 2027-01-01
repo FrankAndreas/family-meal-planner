@@ -2140,6 +2140,60 @@
         ],
         "type": "object"
       },
+      "WallDay": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/WallMeal"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "meals"
+        ],
+        "type": "object"
+      },
+      "WallMeal": {
+        "properties": {
+          "slot": {
+            "enum": [
+              "breakfast",
+              "snack",
+              "lunch",
+              "dinner"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "title"
+        ],
+        "type": "object"
+      },
+      "WallMenu": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/WallDay"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "type": "object"
+      },
       "WeekOut": {
         "properties": {
           "closed": {
@@ -4971,6 +5025,47 @@
         "summary": "Delete User",
         "tags": [
           "users"
+        ]
+      }
+    },
+    "/api/wall": {
+      "get": {
+        "description": "The menu of today and tomorrow for the family hub's screen on the wall; protected by a shared key, not a login.",
+        "operationId": "read_wall",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Wall-Key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallMenu"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read Wall",
+        "tags": [
+          "wall"
         ]
       }
     },

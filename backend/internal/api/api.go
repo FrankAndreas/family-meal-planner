@@ -76,7 +76,7 @@ type healthOutput struct {
 func NewHubClient() *hub.Client { return &hub.Client{DefaultAppKey: "meals"} }
 
 // loggedIn registers an operation behind the hub login (and the change header of a cookie login). Every /api route
-// but /api/config and /api/hub goes through it or parentOnly: login_routes_test.go fails for one that doesn't.
+// but /api/config, /api/hub, /api/inbound and /api/wall goes through it or parentOnly: login_routes_test.go fails for one that doesn't.
 func loggedIn[I, O any](s *server, op huma.Operation, handler func(context.Context, *I) (*O, error)) {
 	op.Middlewares = append(op.Middlewares, s.Auth.LoggedIn(s.api))
 	huma.Register(s.api, op, handler)
@@ -162,6 +162,7 @@ func newServer(deps Deps) (*server, *http.ServeMux) {
 	s.registerAI()
 	s.registerInbox()
 	s.registerPlan()
+	s.registerWall()
 	s.registerUseUp()
 	s.registerSuggestions()
 	s.registerSwissmilk()

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ShoppingLine, ShoppingList } from '../../shopping';
 import type { Placement } from '../../shoppingView';
 import { BUTTON_SECONDARY, CARD, FIELD } from '../../ui';
+import LineName from './LineName';
 
 interface ShoppingLinesProps {
     list: ShoppingList;
@@ -12,16 +13,20 @@ interface ShoppingLinesProps {
     busy: boolean;
     spec: (line: ShoppingLine) => string;
     onChoose: (line: ShoppingLine, buy: boolean) => void;
+    // Kept for later lists; null: back to the recipes' name. True if it worked
+    onRename: (line: ShoppingLine, name: string | null) => Promise<boolean>;
     // True if it was added: then the fields are emptied (else what was typed stays, to try again)
     onAdd: (name: string, amount: string) => Promise<boolean>;
     onRemoveExtra: (id: number) => void;
 }
 
 // What to buy: the lines from the ticked meals (to buy first, the rest at the end), and things added by hand
-export default function ShoppingLines({ list, placed, changed, busy, spec, onChoose, onAdd, onRemoveExtra }: ShoppingLinesProps) {
+export default function ShoppingLines({ list, placed, changed, busy, spec, onChoose, onRename, onAdd, onRemoveExtra }: ShoppingLinesProps) {
     const { t } = useTranslation();
     const [name, setName] = useState('');
     const [amount, setAmount] = useState('');
+    // The line being renamed
+    const [renaming, setRenaming] = useState<string | null>(null);
     const top = (line: ShoppingLine) => placed.top.get(line.key) ?? line.buy;
     const toBuyFirst = list.lines.filter(top);
     const atTheEnd = list.lines.filter((line) => !top(line));
@@ -36,30 +41,45 @@ export default function ShoppingLines({ list, placed, changed, busy, spec, onCho
 
     const lineItem = (line: ShoppingLine) => (
         <li key={line.key} className={changed.keys.has(line.key) ? '-mx-2 rounded-lg bg-warning/15 px-2' : ''}>
-            <label className="flex items-start gap-2">
-                <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={line.buy}
-                    disabled={busy}
-                    onChange={(e) => onChoose(line, e.target.checked)}
-                />
-                <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-                    <span className={line.buy ? '' : 'text-muted line-through'}>
-                        {spec(line) ? `${spec(line)} ${line.name}` : line.name}
+            <div className="flex items-start gap-2">
+                <label className="flex min-w-0 flex-1 items-start gap-2">
+                    <input
+                        type="checkbox"
+                        className="mt-1"
+                        checked={line.buy}
+                        disabled={busy}
+                        onChange={(e) => onChoose(line, e.target.checked)}
+                    />
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                        <span className={line.buy ? '' : 'text-muted line-through'}>
+                            {spec(line) ? `${spec(line)} ${line.name}` : line.name}
+                        </span>
+                        {/* The meals go on the next line rather than squeeze the item */}
+                        <span className="text-sm text-muted">
+                            {line.meals.length > 0 && t('shopping.from', { meals: line.meals.join(', ') })}
+                            {line.staple && !line.buy && ` ${t('shopping.usuallyAtHome')}`}
+                        </span>
                     </span>
-                    {/* The meals go on the next line rather than squeeze the item */}
-                    <span className="text-sm text-muted">
-                        {line.meals.length > 0 && t('shopping.from', { meals: line.meals.join(', ') })}
-                        {line.staple && !line.buy && ` ${t('shopping.usuallyAtHome')}`}
-                    </span>
-                </span>
-                {changed.keys.has(line.key) && (
-                    <span className="shrink-0 rounded-full bg-warning/20 px-2 text-xs text-ink">
-                        {t('shopping.changed')}
-                    </span>
-                )}
-            </label>
+                    {changed.keys.has(line.key) && (
+                        <span className="shrink-0 rounded-full bg-warning/20 px-2 text-xs text-ink">
+                            {t('shopping.changed')}
+                        </span>
+                    )}
+                </label>
+                <button
+                    type="button"
+                    className="-my-1 shrink-0 rounded-lg px-3 py-1 hover:bg-hover"
+                    aria-label={t('shopping.rename', { name: line.name })}
+                    title={t('shopping.rename', { name: line.name })}
+                    aria-expanded={renaming === line.key}
+                    onClick={() => setRenaming(renaming === line.key ? null : line.key)}
+                >
+                    ✏️
+                </button>
+            </div>
+            {renaming === line.key && (
+                <LineName line={line} busy={busy} onRename={(to) => onRename(line, to)} onClose={() => setRenaming(null)} />
+            )}
         </li>
     );
 

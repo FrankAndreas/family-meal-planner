@@ -71,3 +71,13 @@ UPDATE bring_login SET list_uuid = ?, list_name = ? WHERE id = 1;
 
 -- name: DeleteBringLogin :exec
 DELETE FROM bring_login WHERE id = 1;
+
+-- name: ShoppingNames :many
+-- The corrected names (added.sql).
+SELECT * FROM shopping_names;
+
+-- name: KeepShoppingName :exec
+INSERT INTO shopping_names ("key", name) VALUES (?, ?) ON CONFLICT ("key") DO UPDATE SET name = excluded.name;
+
+-- name: ForgetShoppingName :exec
+DELETE FROM shopping_names WHERE "key" = ?;

@@ -1,7 +1,7 @@
 version: "2"
 sql:
   - engine: sqlite
-    schema: internal/db/create_0013.sql
+    schema: [internal/db/create_0013.sql, internal/db/added.sql]
     queries: internal/db/queries
     gen:
       go:

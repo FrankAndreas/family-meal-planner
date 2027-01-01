@@ -14,6 +14,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -81,6 +82,17 @@ type ShoppingChoiceIn struct {
 	Buy *bool  `json:"buy" nullable:"true"`
 }
 
+// ShoppingNameIn is what the family calls a line from now on; null goes back to the name the rules gave.
+type ShoppingNameIn struct {
+	Key  string  `json:"key" minLength:"1" maxLength:"200"`
+	Name *string `json:"name" nullable:"true"`
+}
+
+// ShoppingArticlesOut are the names Bring! knows: an item of such a name gets its icon and aisle.
+type ShoppingArticlesOut struct {
+	Names []string `json:"names"`
+}
+
 // ShoppingExtraIn is schemas.ShoppingExtraIn: both stripped, the name 1 to 100 characters, the amount at most 50.
 type ShoppingExtraIn struct {
 	Name   string `json:"name"`
@@ -127,6 +139,9 @@ type ShoppingLineOut struct {
 	// Describing words of the recipes ("mehligkochende"), part of the amount text Bring! gets
 	Details []string `json:"details"`
 	Buy     bool     `json:"buy"`
+	// The names a parent's correction replaced with this one; empty: none
+	RenamedFrom []string `json:"renamed_from"`
+	origins     []shopping.Origin
 }
 
 // ShoppingExtraOut is schemas.ShoppingExtraOut.
@@ -313,6 +328,17 @@ func (in ShoppingExtraIn) validate() (name, amount string, err error) {
 	return name, amount, bad.err()
 }
 
+// validate is the new name, stripped and as Bring! writes it if it knows it; empty: back to the rules' name.
+func (in ShoppingNameIn) validate() (string, error) {
+	if in.Name == nil {
+		return "", nil
+	}
+	var bad invalid
+	name := strings.Join(pytext.Split(*in.Name), " ")
+	bad.length(name, 1, 100, "name")
+	return bring.ArticleName(name), bad.err()
+}
+
 // validate is what pydantic's ShoppingSendIn does beyond the schema.
 func (in ShoppingSendIn) validate() error {
 	var bad invalid
@@ -355,6 +381,53 @@ func nameOf(ctx context.Context, tx *q.Queries, id sql.NullInt64) (*string, erro
 		return nil, err
 	}
 	return &user.Name, nil
+}
+
+// correctedNames are the parents' corrections of the names (see shopping.Combine).
+func correctedNames(ctx context.Context, tx *q.Queries) (map[string]string, error) {
+	rows, err := tx.ShoppingNames(ctx)
+	names := map[string]string{}
+	for _, row := range rows {
+		names[row.Key] = row.Name
+	}
+	return names, err
+}
+
+// keepName keeps a correction for every name the rules gave in the line of this key (to empty: takes them back), and
+// with it what was chosen for the line; where it joins another line, that one's choice counts.
+func (s *server) keepName(ctx context.Context, tx *q.Queries, list q.ShoppingList, lineKey, to string) error {
+	out, err := s.shoppingOut(ctx, tx, list)
+	if err != nil {
+		return err
+	}
+	at := slices.IndexFunc(out.Lines, func(l ShoppingLineOut) bool { return l.Key == lineKey })
+	if at < 0 {
+		return apierr.New(http.StatusConflict, "shopping_changed", nil)
+	}
+	line := out.Lines[at]
+	for _, origin := range line.origins {
+		if to == "" || to == origin.Name {
+			err = tx.ForgetShoppingName(ctx, origin.Key)
+		} else {
+			err = tx.KeepShoppingName(ctx, q.KeepShoppingNameParams{Key: origin.Key, Name: to})
+		}
+		if err != nil {
+			return err
+		}
+	}
+	after, err := s.shoppingOut(ctx, tx, list)
+	if err != nil {
+		return err
+	}
+	for _, l := range after.Lines {
+		known := slices.ContainsFunc(out.Lines, func(was ShoppingLineOut) bool { return was.Key == l.Key })
+		if !known && l.Buy != line.Buy {
+			if err := shopping.Choose(ctx, tx, list.ID, l.Key, line.Buy); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // shoppingOut is _out: the list as the plan and the parents' decisions work it out now.
@@ -434,7 +507,11 @@ func (s *server) shoppingOut(ctx context.Context, tx *q.Queries, list q.Shopping
 		out.Extras = append(out.Extras, ShoppingExtraOut{ID: e.ID, Name: e.Name, Amount: e.Amount})
 		extras = append(extras, shopping.Extra{Name: e.Name, Amount: e.Amount})
 	}
-	lines := shopping.Combine(sources, extras, set.Staples)
+	names, err := correctedNames(ctx, tx)
+	if err != nil {
+		return ShoppingOut{}, err
+	}
+	lines := shopping.Combine(sources, extras, set.Staples, names)
 	buys := make([]bool, len(lines))
 	out.Lines = []ShoppingLineOut{}
 	for i, l := range lines {
@@ -446,6 +523,12 @@ func (s *server) shoppingOut(ctx context.Context, tx *q.Queries, list q.Shopping
 		item := ShoppingLineOut{
 			Key: l.Key, Name: l.Name, Amounts: []ShoppingAmountOut{}, Extras: nonNil(l.Extras), Meals: nonNil(l.Meals),
 			Staple: l.Staple, Details: nonNil(l.Details), Buy: buy,
+			RenamedFrom: []string{}, origins: l.Origins,
+		}
+		for _, origin := range l.Origins {
+			if origin.Corrected {
+				item.RenamedFrom = append(item.RenamedFrom, origin.Name)
+			}
 		}
 		for _, a := range l.Amounts {
 			amount := ShoppingAmountOut{Amount: a.Amount}
@@ -767,6 +850,26 @@ func (s *server) registerShopping() {
 	})
 
 	parentOnly(s, huma.Operation{
+		OperationID: "rename_line", Method: http.MethodPut, Path: "/api/shopping/names", Tags: tags, Summary: "Rename Line",
+		Description: "What the family calls a line, on this list and every later one; null goes back to the recipes' name.",
+	}, func(ctx context.Context, in *struct{ Body ShoppingNameIn }) (*struct{ Body ShoppingOut }, error) {
+		name, err := in.Body.validate()
+		if err != nil {
+			return nil, err
+		}
+		return s.change(ctx, func(tx *q.Queries, list q.ShoppingList) error {
+			return s.keepName(context.WithoutCancel(ctx), tx, list, in.Body.Key, name)
+		})
+	})
+
+	parentOnly(s, huma.Operation{
+		OperationID: "read_shopping_articles", Method: http.MethodGet, Path: "/api/shopping/articles", Tags: tags,
+		Summary: "Read Shopping Articles",
+	}, func(context.Context, *struct{}) (*struct{ Body ShoppingArticlesOut }, error) {
+		return &struct{ Body ShoppingArticlesOut }{ShoppingArticlesOut{Names: bring.ArticleNames()}}, nil
+	})
+
+	parentOnly(s, huma.Operation{
 		OperationID: "add_extra", Method: http.MethodPost, Path: "/api/shopping/extras", Tags: tags, Summary: "Add Extra",
 	}, func(ctx context.Context, in *struct{ Body ShoppingExtraIn }) (*struct{ Body ShoppingOut }, error) {
 		name, amount, err := in.Body.validate()
@@ -782,8 +885,12 @@ func (s *server) registerShopping() {
 			if err != nil {
 				return err
 			}
+			names, err := correctedNames(ctx, tx)
+			if err != nil {
+				return err
+			}
 			// Asked for by name: bought, even if the line of that name was dropped or is usually at home
-			return shopping.Choose(ctx, tx, list.ID, shopping.LineKey(name), true)
+			return shopping.Choose(ctx, tx, list.ID, shopping.CorrectedKey(name, names), true)
 		})
 	})
 

@@ -1440,6 +1440,20 @@
         ],
         "type": "object"
       },
+      "ShoppingArticlesOut": {
+        "properties": {
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "names"
+        ],
+        "type": "object"
+      },
       "ShoppingChoiceIn": {
         "properties": {
           "buy": {
@@ -1530,6 +1544,12 @@
           "name": {
             "type": "string"
           },
+          "renamed_from": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "staple": {
             "type": "boolean"
           }
@@ -1542,7 +1562,8 @@
           "meals",
           "staple",
           "details",
-          "buy"
+          "buy",
+          "renamed_from"
         ],
         "type": "object"
       },
@@ -1586,6 +1607,26 @@
           "title",
           "people",
           "ticked"
+        ],
+        "type": "object"
+      },
+      "ShoppingNameIn": {
+        "properties": {
+          "key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "name"
         ],
         "type": "object"
       },
@@ -4219,6 +4260,37 @@
         ]
       }
     },
+    "/api/shopping/articles": {
+      "get": {
+        "operationId": "read_shopping_articles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingArticlesOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read Shopping Articles",
+        "tags": [
+          "shopping"
+        ]
+      }
+    },
     "/api/shopping/extras": {
       "post": {
         "operationId": "add_extra",
@@ -4391,6 +4463,48 @@
           }
         },
         "summary": "Tick Meal",
+        "tags": [
+          "shopping"
+        ]
+      }
+    },
+    "/api/shopping/names": {
+      "put": {
+        "description": "What the family calls a line, on this list and every later one; null goes back to the recipes' name.",
+        "operationId": "rename_line",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingNameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rename Line",
         "tags": [
           "shopping"
         ]

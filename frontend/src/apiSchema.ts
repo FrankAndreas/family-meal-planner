@@ -735,6 +735,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shopping/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Shopping Articles */
+        get: operations["read_shopping_articles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shopping/extras": {
         parameters: {
             query?: never;
@@ -799,6 +816,26 @@ export interface paths {
         get?: never;
         /** Tick Meal */
         put: operations["tick_meal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shopping/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename Line
+         * @description What the family calls a line, on this list and every later one; null goes back to the recipes' name.
+         */
+        put: operations["rename_line"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1358,6 +1395,9 @@ export interface components {
             amount: number;
             unit: string | null;
         };
+        ShoppingArticlesOut: {
+            names: string[];
+        };
         ShoppingChoiceIn: {
             buy: boolean | null;
             key: string;
@@ -1381,6 +1421,7 @@ export interface components {
             key: string;
             meals: string[];
             name: string;
+            renamed_from: string[];
             staple: boolean;
         };
         ShoppingMealOut: {
@@ -1394,6 +1435,10 @@ export interface components {
             slot: "breakfast" | "snack" | "lunch" | "dinner";
             ticked: boolean;
             title: string;
+        };
+        ShoppingNameIn: {
+            key: string;
+            name: string | null;
         };
         ShoppingNoteOut: {
             /** Format: date */
@@ -3121,6 +3166,35 @@ export interface operations {
             };
         };
     };
+    read_shopping_articles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingArticlesOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     add_extra: {
         parameters: {
             query?: never;
@@ -3230,6 +3304,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ShoppingTickIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingOut"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_line: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingNameIn"];
             };
         };
         responses: {

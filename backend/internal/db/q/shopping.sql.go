@@ -112,6 +112,15 @@ func (q *Queries) DeleteShoppingList(ctx context.Context, id int64) error {
 	return err
 }
 
+const forgetShoppingName = `-- name: ForgetShoppingName :exec
+DELETE FROM shopping_names WHERE "key" = ?
+`
+
+func (q *Queries) ForgetShoppingName(ctx context.Context, key string) error {
+	_, err := q.db.ExecContext(ctx, forgetShoppingName, key)
+	return err
+}
+
 const insertShoppingExtra = `-- name: InsertShoppingExtra :exec
 INSERT INTO shopping_extras (list_id, name, amount, position) VALUES (?, ?, ?, ?)
 `
@@ -202,6 +211,20 @@ func (q *Queries) KeepBringLogin(ctx context.Context, arg KeepBringLoginParams) 
 		arg.RefreshToken,
 		arg.ExpiresAt,
 	)
+	return err
+}
+
+const keepShoppingName = `-- name: KeepShoppingName :exec
+INSERT INTO shopping_names ("key", name) VALUES (?, ?) ON CONFLICT ("key") DO UPDATE SET name = excluded.name
+`
+
+type KeepShoppingNameParams struct {
+	Key  string
+	Name string
+}
+
+func (q *Queries) KeepShoppingName(ctx context.Context, arg KeepShoppingNameParams) error {
+	_, err := q.db.ExecContext(ctx, keepShoppingName, arg.Key, arg.Name)
 	return err
 }
 
@@ -336,6 +359,34 @@ func (q *Queries) ShoppingMealsOf(ctx context.Context, listID int64) ([]Shopping
 	for rows.Next() {
 		var i ShoppingMeal
 		if err := rows.Scan(&i.ListID, &i.EntryID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const shoppingNames = `-- name: ShoppingNames :many
+SELECT "key", name FROM shopping_names
+`
+
+// The corrected names (added.sql).
+func (q *Queries) ShoppingNames(ctx context.Context) ([]ShoppingName, error) {
+	rows, err := q.db.QueryContext(ctx, shoppingNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ShoppingName
+	for rows.Next() {
+		var i ShoppingName
+		if err := rows.Scan(&i.Key, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

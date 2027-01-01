@@ -152,6 +152,11 @@ type ShoppingMeal struct {
 	EntryID int64
 }
 
+type ShoppingName struct {
+	Key  string
+	Name string
+}
+
 type User struct {
 	ID        int64
 	Name      string

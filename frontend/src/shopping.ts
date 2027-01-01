@@ -25,6 +25,13 @@ export const tickMeal = async (entryId: number, ticked: boolean) =>
 export const chooseLine = async (key: string, buy: boolean | null) =>
     (await api.put<ShoppingList>('/api/shopping/lines', { key, buy })).data;
 
+export const renameLine = async (key: string, name: string | null) =>
+    (await api.put<ShoppingList>('/api/shopping/names', { key, name })).data;
+
+/** The names Bring! knows. */
+export const fetchArticles = async () =>
+    (await api.get<Schemas['ShoppingArticlesOut']>('/api/shopping/articles')).data.names;
+
 export const addExtra = async (name: string, amount: string) =>
     (await api.post<ShoppingList>('/api/shopping/extras', { name, amount })).data;
 

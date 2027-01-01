@@ -468,6 +468,7 @@ func TestShoppingChildrenRefused(t *testing.T) {
 	}{
 		{"GET", "/api/shopping", nil}, {"POST", "/api/shopping", fields{"week_start": week0}}, {"DELETE", "/api/shopping", nil},
 		{"PUT", "/api/shopping/meals/1", fields{"ticked": true}}, {"PUT", "/api/shopping/lines", fields{"key": "x", "buy": false}},
+		{"PUT", "/api/shopping/names", fields{"key": "x", "name": "y"}}, {"GET", "/api/shopping/articles", nil},
 		{"POST", "/api/shopping/extras", fields{"name": "A", "amount": ""}}, {"DELETE", "/api/shopping/extras/1", nil},
 		{"POST", "/api/shopping/send", fields{"version": "x", "specs": fields{}}}, {"GET", "/api/bring", nil},
 		{"POST", "/api/bring/login", fields{"email": "a@b.ch", "password": "p"}}, {"GET", "/api/bring/lists", nil},

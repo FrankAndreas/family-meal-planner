@@ -49,6 +49,35 @@ type Line struct {
 	Staple  bool
 	// Describing words the recipes had ("mehligkochende"): Bring! shows them under the item (issue #70)
 	Details []string
+	// The names the rules gave, each once: what a parent's correction of this line is kept for
+	Origins []Origin
+}
+
+// Origin is a name as the rules give it (bring.ShoppingName) and its line key. Corrected: a parent's name took its place.
+type Origin struct {
+	Key, Name string
+	Corrected bool
+}
+
+// origin adds a name the rules gave to the line, once.
+func (l *Line) origin(o Origin) {
+	for _, known := range l.Origins {
+		if known.Key == o.Key {
+			return
+		}
+	}
+	l.Origins = append(l.Origins, o)
+}
+
+// corrected is the line key and name of what the rules call name, with the parents' corrections (one step: a corrected
+// name isn't corrected again).
+func corrected(name string, names map[string]string) (string, string, Origin) {
+	o := Origin{Key: key(name), Name: name}
+	if to, ok := names[o.Key]; ok {
+		o.Corrected = true
+		return key(to), to, o
+	}
+	return o.Key, name, o
 }
 
 // Units that add up with each other, in their base unit
@@ -64,6 +93,12 @@ var (
 // LineKey is line_key: equal for the names one Bring! item stands for: "Schalotte" and "Schalotten", "Peterli" and
 // "Petersilie".
 func LineKey(name string) string { return key(bring.ShoppingName(name).Name) }
+
+// CorrectedKey is the key of the line a name goes to with the parents' corrections.
+func CorrectedKey(name string, names map[string]string) string {
+	k, _, _ := corrected(bring.ShoppingName(name).Name, names)
+	return k
+}
 
 // isDigit is Python's str.isdigit for one character: decimal digits, and the superscript, subscript and circled digits.
 func isDigit(r rune) bool {
@@ -185,20 +220,22 @@ func AddUp(parts []Part) []Part {
 // Combine is combine: one line per food as Bring! names it (plurals, synonyms, describing words, case and accents
 // ignored), recipe lines first in the order they appear, then the free items that match no recipe line. A free item with a
 // recipe line's name joins that line. Lines with only spoonfuls or no amount start as probably at home.
-func Combine(sources []Source, extras []Extra, staples []string) []Line {
+// names are the parents' corrections: the key of a name the rules gave → what the family calls it.
+func Combine(sources []Source, extras []Extra, staples []string, names map[string]string) []Line {
 	index := map[string]int{}
 	var lines []*Line
 	parts := map[string][]Part{}
 	for _, source := range sources {
 		named := bring.ShoppingName(source.Name)
-		k := key(named.Name)
+		k, name, from := corrected(named.Name, names)
 		i, ok := index[k]
 		if !ok {
 			i = len(lines)
 			index[k] = i
-			lines = append(lines, &Line{Key: k, Name: named.Name})
+			lines = append(lines, &Line{Key: k, Name: name})
 		}
 		line := lines[i]
+		line.origin(from)
 		if source.Amount != nil {
 			unit := source.Unit
 			if unit == "" {
@@ -218,13 +255,14 @@ func Combine(sources []Source, extras []Extra, staples []string) []Line {
 		line.Staple = pantry.Covered(line.Name, staples, false) || onlySmall(*line)
 	}
 	for _, extra := range extras {
-		k := LineKey(extra.Name)
+		k, name, from := corrected(bring.ShoppingName(extra.Name).Name, names)
 		i, ok := index[k]
 		if !ok {
 			i = len(lines)
 			index[k] = i
-			lines = append(lines, &Line{Key: k, Name: bring.ShoppingName(extra.Name).Name})
+			lines = append(lines, &Line{Key: k, Name: name})
 		}
+		lines[i].origin(from)
 		lines[i].Extras = append(lines[i].Extras, extra.Amount)
 	}
 	out := make([]Line, len(lines))

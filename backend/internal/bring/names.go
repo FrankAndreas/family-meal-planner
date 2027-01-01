@@ -105,6 +105,25 @@ func ArticleID(name string) string {
 	return name
 }
 
+// ArticleNames are the names Bring! knows, as the Swiss app shows them.
+func ArticleNames() []string {
+	loadArticles()
+	names := make([]string, len(articlesList))
+	for i, a := range articlesList {
+		names[i] = a.name
+	}
+	return names
+}
+
+// ArticleName is a typed name as Bring! shows it if that is one of its articles ("rote bete" is "Randen"), else the name.
+func ArticleName(name string) string {
+	loadArticles()
+	if a, ok := byCanonical[pantry.Canonical(name)]; ok {
+		return a.name
+	}
+	return name
+}
+
 // describing is _describing: a word that isn't capitalized.
 func describing(word string) bool {
 	r, _ := utf8.DecodeRuneInString(word)

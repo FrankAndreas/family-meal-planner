@@ -10,6 +10,7 @@ const line = (amounts: [number, string | null][], extras: string[] = [], details
     extras,
     meals: [],
     staple: false,
+    renamed_from: [],
     details,
     buy: true,
 });

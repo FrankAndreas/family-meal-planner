@@ -13,6 +13,7 @@ import {
     discardShopping,
     formatSpec,
     removeExtra,
+    renameLine,
     startShopping,
     tickMeal,
     type ShoppingLine,
@@ -133,6 +134,7 @@ export default function ShoppingPage() {
                 busy={busy}
                 spec={spec}
                 onChoose={choose}
+                onRename={(line, name) => run(() => renameLine(line.key, name))}
                 onAdd={(name, amount) => run(() => addExtra(name, amount))}
                 onRemoveExtra={(id) => run(() => removeExtra(id))}
             />

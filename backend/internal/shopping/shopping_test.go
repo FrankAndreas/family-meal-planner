@@ -55,7 +55,7 @@ func addUp(in []shopping.Part) []shopping.Part {
 }
 
 func TestSameNameSameUnitAdds(t *testing.T) {
-	lines := shopping.Combine([]shopping.Source{src("Hörnli", amount(200), "g", "A"), src("Hörnli", amount(300), "g", "B")}, nil, nil)
+	lines := shopping.Combine([]shopping.Source{src("Hörnli", amount(200), "g", "A"), src("Hörnli", amount(300), "g", "B")}, nil, nil, nil)
 	if len(lines) != 1 {
 		t.Fatalf("lines = %v", lines)
 	}
@@ -63,7 +63,7 @@ func TestSameNameSameUnitAdds(t *testing.T) {
 }
 
 func TestCaseAndAccentsCombine(t *testing.T) {
-	lines := shopping.Combine([]shopping.Source{src("Rüebli", amount(1), "piece", "A"), src("rüebli", amount(2), "piece", "B")}, nil, nil)
+	lines := shopping.Combine([]shopping.Source{src("Rüebli", amount(1), "piece", "A"), src("rüebli", amount(2), "piece", "B")}, nil, nil, nil)
 	// Bring!'s Swiss catalog calls them Karotten (issue #70)
 	if len(lines) != 1 || lines[0].Name != "Karotten" {
 		t.Fatalf("lines = %v", lines)
@@ -83,7 +83,7 @@ func TestVolumeAddsAcrossUnits(t *testing.T) {
 }
 
 func TestUnitsThatDontAddStayOnOneLine(t *testing.T) {
-	lines := shopping.Combine([]shopping.Source{src("Petersilie", amount(1), "bunch", "A"), src("Petersilie", amount(50), "g", "B")}, nil, nil)
+	lines := shopping.Combine([]shopping.Source{src("Petersilie", amount(1), "bunch", "A"), src("Petersilie", amount(50), "g", "B")}, nil, nil, nil)
 	if len(lines) != 1 {
 		t.Fatalf("lines = %v", lines)
 	}
@@ -96,9 +96,9 @@ func TestUnitlessAmountIsItsOwnUnit(t *testing.T) {
 }
 
 func TestNoAmountAddsNothing(t *testing.T) {
-	lines := shopping.Combine([]shopping.Source{src("Pfeffer", nil, "", "A"), src("Pfeffer", amount(1), "pinch", "B")}, nil, nil)
+	lines := shopping.Combine([]shopping.Source{src("Pfeffer", nil, "", "A"), src("Pfeffer", amount(1), "pinch", "B")}, nil, nil, nil)
 	same(t, amounts(lines[0]), []shopping.Part{p(1, "pinch")})
-	lines = shopping.Combine([]shopping.Source{src("Pfeffer", nil, "", "A"), src("Pfeffer", nil, "", "B")}, nil, nil)
+	lines = shopping.Combine([]shopping.Source{src("Pfeffer", nil, "", "A"), src("Pfeffer", nil, "", "B")}, nil, nil, nil)
 	if len(lines[0].Amounts) != 0 {
 		t.Fatalf("amounts = %v", lines[0].Amounts)
 	}
@@ -109,11 +109,11 @@ func TestMealsListedOnceInOrder(t *testing.T) {
 	for _, m := range []string{"Lasagne", "Suppe", "Lasagne"} {
 		sources = append(sources, src("Rüebli", amount(1), "piece", m))
 	}
-	same(t, shopping.Combine(sources, nil, nil)[0].Meals, []string{"Lasagne", "Suppe"})
+	same(t, shopping.Combine(sources, nil, nil, nil)[0].Meals, []string{"Lasagne", "Suppe"})
 }
 
 func TestStaplesMarked(t *testing.T) {
-	lines := shopping.Combine([]shopping.Source{src("Salz", amount(1), "tsp", "A"), src("Hörnli", amount(200), "g", "A")}, nil, []string{"Salz"})
+	lines := shopping.Combine([]shopping.Source{src("Salz", amount(1), "tsp", "A"), src("Hörnli", amount(200), "g", "A")}, nil, []string{"Salz"}, nil)
 	if !line(t, lines, "Salz").Staple || line(t, lines, "Hörnli").Staple {
 		t.Fatalf("lines = %v", lines)
 	}
@@ -129,11 +129,11 @@ func names(lines []shopping.Line) []string {
 
 func TestLinesInOrderOfFirstAppearance(t *testing.T) {
 	sources := []shopping.Source{src("Hörnli", amount(200), "g", "A"), src("Käse", amount(100), "g", "A"), src("hörnli", amount(100), "g", "B")}
-	same(t, names(shopping.Combine(sources, []shopping.Extra{{"Brot", ""}}, nil)), []string{"Hörnli", "Käse", "Brot"})
+	same(t, names(shopping.Combine(sources, []shopping.Extra{{"Brot", ""}}, nil, nil)), []string{"Hörnli", "Käse", "Brot"})
 }
 
 func TestExtraJoinsLineOfSameName(t *testing.T) {
-	lines := shopping.Combine([]shopping.Source{src("Hörnli", amount(200), "g", "A")}, []shopping.Extra{{"hörnli", "1 Pack"}}, nil)
+	lines := shopping.Combine([]shopping.Source{src("Hörnli", amount(200), "g", "A")}, []shopping.Extra{{"hörnli", "1 Pack"}}, nil, nil)
 	if len(lines) != 1 {
 		t.Fatalf("lines = %v", lines)
 	}
@@ -142,7 +142,7 @@ func TestExtraJoinsLineOfSameName(t *testing.T) {
 }
 
 func TestExtraAloneIsItsOwnLine(t *testing.T) {
-	lines := shopping.Combine([]shopping.Source{src("Hörnli", amount(200), "g", "A")}, []shopping.Extra{{"WC-Papier", ""}}, nil)
+	lines := shopping.Combine([]shopping.Source{src("Hörnli", amount(200), "g", "A")}, []shopping.Extra{{"WC-Papier", ""}}, nil, nil)
 	last := lines[len(lines)-1]
 	if last.Key != shopping.LineKey("WC-Papier") || last.Name != "WC-Papier" || len(last.Amounts) != 0 || len(last.Meals) != 0 {
 		t.Fatalf("last = %+v", last)
@@ -159,7 +159,7 @@ func staplesOf(names []string, staples []string) map[string]bool {
 		sources = append(sources, src(n, amount(100), "g", n))
 	}
 	out := map[string]bool{}
-	for _, l := range shopping.Combine(sources, nil, staples) {
+	for _, l := range shopping.Combine(sources, nil, staples, nil) {
 		for _, meal := range l.Meals {
 			out[meal] = l.Staple
 		}
@@ -198,7 +198,7 @@ type named struct {
 }
 
 func TestDescribingWordsMoveToDetailsAndNamesMapToBringArticles(t *testing.T) {
-	lines := shopping.Combine([]shopping.Source{src("mehligkochende Kartoffeln", amount(800), "g", "A"), src("glatter Peterli", amount(1), "bunch", "A")}, nil, nil)
+	lines := shopping.Combine([]shopping.Source{src("mehligkochende Kartoffeln", amount(800), "g", "A"), src("glatter Peterli", amount(1), "bunch", "A")}, nil, nil, nil)
 	got := []named{}
 	for _, l := range lines {
 		got = append(got, named{l.Name, l.Details})
@@ -215,7 +215,7 @@ func TestPluralsAndSynonymsBecomeOneLine(t *testing.T) {
 	lines := shopping.Combine([]shopping.Source{
 		src("Schalotte", amount(1), "", "A"), src("Schalotten", amount(1.5), "", "B"),
 		src("Rahm", amount(3), "dl", "A"), src("Vollrahm", amount(2), "dl", "B"),
-	}, nil, nil)
+	}, nil, nil, nil)
 	got := []namedAmounts{}
 	for _, l := range lines {
 		got = append(got, namedAmounts{l.Name, amounts(l)})
@@ -224,7 +224,7 @@ func TestPluralsAndSynonymsBecomeOneLine(t *testing.T) {
 }
 
 func TestAliasGivesAUnitlessAmountItsUnit(t *testing.T) {
-	lines := shopping.Combine([]shopping.Source{src("Knoblauchzehe", amount(2), "", "A"), src("Knoblauch", amount(1), "clove", "B")}, nil, nil)
+	lines := shopping.Combine([]shopping.Source{src("Knoblauchzehe", amount(2), "", "A"), src("Knoblauch", amount(1), "clove", "B")}, nil, nil, nil)
 	got := []namedAmounts{}
 	for _, l := range lines {
 		got = append(got, namedAmounts{l.Name, amounts(l)})
@@ -242,7 +242,7 @@ func TestSpoonfulsOrNoAmountStartAsProbablyAtHome(t *testing.T) {
 	lines := shopping.Combine([]shopping.Source{
 		src("Muskatnuss", nil, "", "A"), src("Bratbutter", amount(0.75), "tbsp", "A"),
 		src("Milch", amount(3), "dl", "A"), src("Milch", amount(3), "tbsp", "B"),
-	}, nil, nil)
+	}, nil, nil, nil)
 	type staple struct {
 		Name   string
 		Staple bool
@@ -255,14 +255,14 @@ func TestSpoonfulsOrNoAmountStartAsProbablyAtHome(t *testing.T) {
 }
 
 func TestAFreeItemIsNeverProbablyAtHome(t *testing.T) {
-	lines := shopping.Combine(nil, []shopping.Extra{{"Muskatnuss", ""}}, nil)
+	lines := shopping.Combine(nil, []shopping.Extra{{"Muskatnuss", ""}}, nil, nil)
 	if len(lines) != 1 || lines[0].Name != "Muskatnuss" || lines[0].Staple {
 		t.Fatalf("lines = %+v", lines)
 	}
 }
 
 func TestAFreeItemJoinsTheLineOfItsSynonym(t *testing.T) {
-	lines := shopping.Combine([]shopping.Source{src("glatter Peterli", amount(1), "bunch", "A")}, []shopping.Extra{{"Petersilie", "2 Bund"}}, nil)
+	lines := shopping.Combine([]shopping.Source{src("glatter Peterli", amount(1), "bunch", "A")}, []shopping.Extra{{"Petersilie", "2 Bund"}}, nil, nil)
 	if len(lines) != 1 || lines[0].Name != "Petersilie" {
 		t.Fatalf("lines = %+v", lines)
 	}
@@ -274,7 +274,7 @@ func TestNamesThatDifferByANumberStayApart(t *testing.T) {
 	for _, n := range []string{"Zutat 1", "Zutat 2", "Zutat 3"} {
 		sources = append(sources, src(n, amount(1), "piece", "A"))
 	}
-	same(t, names(shopping.Combine(sources, nil, nil)), []string{"Zutat 1", "Zutat 2", "Zutat 3"})
+	same(t, names(shopping.Combine(sources, nil, nil, nil)), []string{"Zutat 1", "Zutat 2", "Zutat 3"})
 }
 
 // AddUp holds an amount as an int where Python does (g, ml and pinch round with an int step), which shows in the version.
@@ -306,7 +306,7 @@ func TestVersionIsPythons(t *testing.T) {
 		src("Hörnli", &g150, "g", "A"), src("Hörnli", f(0.5), "kg", "B"), src("Milch", f(3), "dl", "A"), src("Milch", f(20), "ml", "B"),
 		src("Pfeffer", f(0.3), "pinch", "A"), src("Salz", f(1.5), "tsp", "A"), src("Eier", f(1.5), "", "A"), src("Hefe", f(7), "g", "A"),
 	}
-	lines := shopping.Combine(sources, []shopping.Extra{{Name: "WC-Papier", Amount: "2 Pack"}}, []string{"Salz"})
+	lines := shopping.Combine(sources, []shopping.Extra{{Name: "WC-Papier", Amount: "2 Pack"}}, []string{"Salz"}, nil)
 	buys := make([]bool, len(lines))
 	for i, l := range lines {
 		buys[i] = !l.Staple
@@ -317,5 +317,31 @@ func TestVersionIsPythons(t *testing.T) {
 	}
 	if got, err := shopping.Version(nil, nil); err != nil || got != "4f53cda18c2baa0c0354bb5f9a3ecbe5" {
 		t.Fatalf("empty version = %q, %v", got, err)
+	}
+}
+
+// A parent's correction (names: an automatic name's key → what the family calls it) counts for every recipe that leads
+// to that name, joins the line of its new name, and goes only one step.
+func TestCorrectedNames(t *testing.T) {
+	names := map[string]string{
+		shopping.LineKey("Entrecôtes vom Rind"): "Rindfleisch", shopping.LineKey("Rindfleisch"): "Siedfleisch",
+		shopping.LineKey("Butterflöckli"): "Butter",
+	}
+	lines := shopping.Combine([]shopping.Source{
+		src("Entrecôtes vom Rind à je ca. 180 g", amount(4), "", "A"), src("Butterflöckli", nil, "", "A"),
+		src("Butter", amount(50), "g", "B"), src("zarte Entrecôtes", amount(1), "", "B"),
+	}, []shopping.Extra{{"Entrecôtes", "1 Pack"}}, nil, names)
+	if len(lines) != 2 || lines[0].Name != "Rindfleisch" || lines[1].Name != "Butter" {
+		t.Fatalf("lines %+v", lines)
+	}
+	beef, butter := lines[0], lines[1]
+	same(t, amounts(beef), []shopping.Part{p(5, "")})
+	same(t, beef.Extras, []string{"1 Pack"})
+	same(t, beef.Origins, []shopping.Origin{{Key: shopping.LineKey("Entrecôtes"), Name: "Entrecôtes", Corrected: true}})
+	same(t, butter.Origins, []shopping.Origin{
+		{Key: shopping.LineKey("Butterflöckli"), Name: "Butterflöckli", Corrected: true}, {Key: shopping.LineKey("Butter"), Name: "Butter"},
+	})
+	if beef.Key != shopping.LineKey("Rindfleisch") {
+		t.Errorf("key %q", beef.Key)
 	}
 }

@@ -155,6 +155,12 @@ Both steps on one page (or two views of one page on the phone; *builder's call*)
 plan ("Einkaufsliste") for parents. It works on the iPad and on the phone, like the rest of the planner. German and
 English texts, as everywhere.
 
+## Names (added with issue #70)
+
+Lines carry Bring!'s own names where the rules find one (`bring/names.go`). Where they don't, a parent renames the line
+(✏️); Bring!'s names are offered while typing. The correction is kept for the family (`shopping_names`) and counts for
+every later list, until it is taken back at the same place.
+
 ## Left to the builder
 
 - How the list is stored, and how concurrent changes are kept apart.

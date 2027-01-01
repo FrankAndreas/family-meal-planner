@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { addDays, call, createRecipe, login, newPerson, ownWeek, type Person } from './helpers';
 
@@ -154,6 +155,32 @@ test('bring fails', async ({ page, request }) => {
     await page.reload();
     await expect(items.getByRole('checkbox', { name: /FAIL/ })).toBeChecked();
     expect(errors.filter((e) => !e.includes('502'))).toEqual([]);
+});
+
+// A name Bring! doesn't know is corrected once; the next list knows it (issue #70)
+test('a corrected name is kept', async ({ page, request }) => {
+    const parent = await newPerson(request);
+    const start = await week(request, parent);
+    const errors = await login(page, parent.name);
+    await openList(page, start);
+    const items = page.getByRole('region', { name: /What do we need/ });
+    await items.getByRole('button', { name: 'Rename Hörnli' }).click();
+    const name = items.getByLabel('What should “Hörnli” be called?');
+    await expect(items.locator('datalist option[value="Randen"]')).toHaveCount(1);
+    await name.fill('Teigwaren');
+    await items.getByRole('button', { name: 'Save' }).click();
+    await expect(items.getByRole('checkbox', { name: /300 g Teigwaren/ })).toBeChecked();
+    await expect(name).toHaveCount(0);
+
+    await call(request, parent, 'DELETE', '/shopping');
+    await openList(page, start);
+    await expect(items.getByRole('checkbox', { name: /300 g Teigwaren/ })).toBeChecked();
+    await items.getByRole('button', { name: 'Rename Teigwaren' }).click();
+    const { violations } = await new AxeBuilder({ page }).include('section').analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+    await items.getByRole('button', { name: 'Back to the recipe’s name: Hörnli' }).click();
+    await expect(items.getByRole('checkbox', { name: /300 g Hörnli/ })).toBeChecked();
+    expect(errors).toEqual([]);
 });
 
 test('without Bring! the list points to the settings', async ({ page, request }) => {

@@ -211,7 +211,10 @@ func TestFreshSchemaMatchesAlembic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := normalised(t, migrated(t)); got != string(want) {
+	conn := migrated(t)
+	// What this backend has added since (added.sql)
+	exec(t, conn, "DROP TABLE shopping_names")
+	if got := normalised(t, conn); got != string(want) {
 		t.Errorf("schema differs from schema_0013.sql\ngot:\n%s\nwant:\n%s", got, want)
 	}
 }
@@ -347,5 +350,24 @@ func TestDateFormat(t *testing.T) {
 	var null db.NullDate
 	if err := conn.QueryRow("SELECT NULL").Scan(&null); err != nil || null.Valid {
 		t.Errorf("NULL read as %v, %v", null, err)
+	}
+}
+
+// A database of before gets the added table at the start and keeps what it has; its version stays, so the backend of
+// before still takes it after an undone update.
+func TestSetupAddsTheAddedTable(t *testing.T) {
+	conn := migrated(t)
+	exec(t, conn, "DROP TABLE shopping_names")
+	for range 2 {
+		if err := db.Setup(conn); err != nil {
+			t.Fatal(err)
+		}
+		exec(t, conn, "INSERT INTO shopping_names (\"key\", name) VALUES ('a' || (SELECT count(*) FROM shopping_names), 'B')")
+	}
+	if n := count(t, conn, "shopping_names"); n != 2 {
+		t.Errorf("%d names, want the 2 that were stored", n)
+	}
+	if n := count(t, conn, "alembic_version WHERE version_num = '0013'"); n != 1 {
+		t.Error("the version changed")
 	}
 }

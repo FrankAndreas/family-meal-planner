@@ -1028,6 +1028,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/wall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Wall
+         * @description The menu of today and tomorrow for the family hub's screen on the wall; protected by a shared key, not a login.
+         */
+        get: operations["read_wall"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1566,6 +1586,19 @@ export interface components {
             loc: (string | number)[];
             msg: string;
             type: string;
+        };
+        WallDay: {
+            /** Format: date */
+            date: string;
+            meals: components["schemas"]["WallMeal"][];
+        };
+        WallMeal: {
+            /** @enum {string} */
+            slot: "breakfast" | "snack" | "lunch" | "dinner";
+            title: string;
+        };
+        WallMenu: {
+            days: components["schemas"]["WallDay"][];
         };
         WeekOut: {
             closed: boolean;
@@ -3654,6 +3687,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_wall: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Wall-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WallMenu"];
+                };
             };
             /** @description Error */
             default: {

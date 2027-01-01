@@ -49,7 +49,7 @@ func TestServeListensOn8000OrTheGivenPort(t *testing.T) {
 // every other setting is unset.
 func environment(t *testing.T) (url string) {
 	t.Helper()
-	for _, name := range []string{"TZ", "CORS_ORIGINS", "INBOUND_SECRET", "INFOMANIAK_AI_TOKEN", "INFOMANIAK_AI_PRODUCT_ID",
+	for _, name := range []string{"TZ", "CORS_ORIGINS", "INBOUND_SECRET", "WALL_KEY", "INFOMANIAK_AI_TOKEN", "INFOMANIAK_AI_PRODUCT_ID",
 		"AI_MODEL", "AI_CALLS_PER_HOUR", "AI_FAKE", "BRING_FAKE", "HUB_URL", "HUB_PUBLIC_URL", "HUB_APP_KEY"} {
 		t.Setenv(name, "")
 	}

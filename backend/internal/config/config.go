@@ -36,6 +36,8 @@ type Settings struct {
 	CORSOrigins []string
 	// InboundSecret is the secret of the mail worker; empty: recipe mails are off.
 	InboundSecret string
+	// WallKey is the key by which the family hub gets the menu for its wall; empty: nobody does.
+	WallKey string
 	// AIToken, AIProductID, AIModel and AICallsPerHour are the Infomaniak AI's (ai.Settings).
 	AIToken        string
 	AIProductID    string
@@ -68,6 +70,7 @@ func FromEnv(getenv func(string) string) (Settings, error) {
 		Location:        location,
 		DefaultLanguage: defaultLanguageValue,
 		InboundSecret:   env(getenv, "INBOUND_SECRET", ""),
+		WallKey:         env(getenv, "WALL_KEY", ""),
 		AIToken:         env(getenv, "INFOMANIAK_AI_TOKEN", ""),
 		AIProductID:     env(getenv, "INFOMANIAK_AI_PRODUCT_ID", ""),
 		AIModel:         env(getenv, "AI_MODEL", DefaultAIModel),

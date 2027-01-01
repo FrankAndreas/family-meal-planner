@@ -164,6 +164,12 @@ the Posteingang for a parent.
 
 Mails wait in `data/inbox/`; part of the `data/` backup.
 
+### The family hub's wall (optional)
+The hub's screen on the wall (`/wall`) can show the menu of today and tomorrow. Nobody is logged in there, so
+the hub shows a key: put the same `WALL_KEY` (made with `openssl rand -hex 32`) into this app's `.env` and the hub's,
+add `MEALS_URL=http://<NAS_IP>:8085` (this app's port) to the hub's, and restart both. The key opens only `/api/wall`:
+the meals' names of today and tomorrow, at home only. Empty: off.
+
 ### AI (Infomaniak, optional)
 
 The AI reads recipes from screenshots and mail text, and translates recipes into German. **Only parents** start it

@@ -41,6 +41,7 @@ func TestSettingsFromTheEnvironment(t *testing.T) {
 		"DEFAULT_LANGUAGE":         " EN ",
 		"CORS_ORIGINS":             "http://a.example, http://b.example",
 		"INBOUND_SECRET":           " s3 ",
+		"WALL_KEY":                 " w4 ",
 		"INFOMANIAK_AI_TOKEN":      "tok",
 		"INFOMANIAK_AI_PRODUCT_ID": "42",
 		"AI_MODEL":                 "m",
@@ -54,7 +55,7 @@ func TestSettingsFromTheEnvironment(t *testing.T) {
 	// The origins are not trimmed, as in Python
 	want := config.Settings{
 		DatabaseURL: "sqlite:////data/m.db", DataDir: "/srv/data", Location: s.Location, DefaultLanguage: "en",
-		CORSOrigins: []string{"http://a.example", " http://b.example"}, InboundSecret: "s3",
+		CORSOrigins: []string{"http://a.example", " http://b.example"}, InboundSecret: "s3", WallKey: "w4",
 		AIToken: "tok", AIProductID: "42", AIModel: "m", AICallsPerHour: 10, AIFake: true, BringFake: true,
 	}
 	if !reflect.DeepEqual(s, want) || s.Location.String() != "UTC" || !s.AIEnabled() {

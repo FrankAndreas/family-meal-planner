@@ -405,6 +405,8 @@ const de = {
         not_a_web_link: 'Das ist keine Web-Adresse (http/https).',
         inbound_off: 'Rezept-Mails sind nicht eingerichtet.',
         inbound_wrong_secret: 'Falsches Geheimnis für Rezept-Mails.',
+        wall_off: 'Die Wand des Familien-Hubs ist nicht eingerichtet.',
+        wall_key: 'Falscher Schlüssel für die Wand des Familien-Hubs.',
         inbound_too_big: 'Die Mail ist zu gross (höchstens 25 MB).',
         inbound_sender_unknown: 'Mails werden nur von Adressen angenommen, die im Familien-Hub bestätigt sind.',
         item_not_found: 'Diesen Eintrag gibt es nicht mehr im Posteingang.',
